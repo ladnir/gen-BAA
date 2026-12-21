@@ -1,17 +1,11 @@
 \section{Addition-only and small-coefficient encoders}\label{sec:width-coefficient}
 
-We construct the encoders over $\F_p$, then extend them to $\F_{p^m}$
-without changing their distance guarantees. The Newton precode expands
-the message, then each round permutes the coordinates and applies a scan.
-This extends the block-and-accumulate architecture of BAA~\cite{baa26}.
-The two main parameters are the scan width, the number of preceding
-outputs fed back at each step, and the coefficient alphabet size.
-Increasing either parameter preserves the vector lengths and the rate.
-Their costs differ. A wider scan performs more arithmetic and reads more
-coefficients. Moving from all-one coefficients to the alphabet $\{1,2\}$
-adds a small-integer product to every scan step; beyond that, a larger
-alphabet can keep the same machine instruction sequence until a
-coefficient or metadata representation changes.
+We retain the two permutations of BAA~\cite{baa26} and the repeated
+local code of chosen-block BAA~\cite{chosenbaa26}. Each permutation
+is followed by a scan with small integer feedback coefficients.
+There are no separate coordinate scalings. We vary the width and
+coefficient alphabet at fixed dimension, length, and field, and
+compare the resulting distance bounds and encoding costs.
 
 \subsection{A common family}
 
@@ -36,9 +30,12 @@ For $1\le w<n$, a width-$w$ scan $A_{w,a}$ maps $u$ to $c$ by
  c_i=u_i+\sum_{j=1}^{\min(w,i)}a_{i,j}c_{i-j},
  \qquad 0\le i<n.
 \end{equation}
-Here $1\le q<p$, and every coefficient $a_{i,j}$ is sampled independently
-and uniformly from $\{1,\ldots,q\}$. A width-one scan with $q=1$ has
-every coefficient equal to one and computes prefix sums; we call it a
+Here $1\le q<p$ bounds the \emph{integer value} of each coefficient.
+At setup we sample every $a_{i,j}$ independently and uniformly from
+$\{1,\ldots,q\}\subset\F_p$, across all positions, feedback terms,
+and rounds. In the timed encoders $q\le 2^{16}$, even though the
+symbols are elements of a 128-bit prime field. A width-one scan with
+$q=1$ computes prefix sums. We call it a
 \emph{plain accumulator}. For $L$ rounds, sample independent uniform
 permutation matrices $P_1,\ldots,P_L$, independently of all coefficients.
 With column-vector notation, the encoder is
@@ -87,7 +84,7 @@ matrix over $\F_p$, including the subset-sum precode below. The operation
 counts then refer to extension-field additions and products by the same
 integer coefficients. They do not imply unchanged machine latency:
 in an $\F_p$-basis, one extension-field addition uses $m$ base-field
-additions. Our measurements use $m=1$.
+additions. We time only the base field.
 
 \subsection{Two width-one scans with small coefficients}
 

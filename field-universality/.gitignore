@@ -51,4 +51,5 @@ __pycache__/
 /paper/*.fls
 /paper/*.log
 /paper/*.out
+/paper/*.toc
 /paper/*.pdf

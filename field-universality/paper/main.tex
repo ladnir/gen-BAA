@@ -1,6 +1,5 @@
-\documentclass[runningheads,envcountsame,envcountsect]{llncs}
+\documentclass[runningheads,envcountsame,envcountsect,orivec]{llncs}
 
-\let\vec\relax
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -9,9 +8,12 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{cite}
 \hypersetup{
+  bookmarksdepth=2, bookmarksopen=true, bookmarksopenlevel=1,
   pdftitle={Fast Linear Codes over Large Fields: Addition-Only and Small-Coefficient Encoders},
   pdfauthor={Stanislav Peceny and Peter Rindal}
 }
+\AddToHook{env/thebibliography/begin}{%
+  \phantomsection\addcontentsline{toc}{section}{\refname}}
 
 \newcommand{\F}{\mathbb F}
 \newcommand{\E}{\mathbb E}
@@ -31,155 +33,119 @@
 
 \begin{document}
 \raggedbottom
+\setlength{\emergencystretch}{2em}
 \maketitle
 
 \begin{abstract}
-We construct fast linear codes over large fields using addition-only
-encoders and variants with small integer coefficients. A local precode
-is followed by rounds of a random permutation and a scan, a linear
-recurrence with a short feedback window. At dimension $2^{20}$,
-rate $1/2$, and $p=2^{128}-159$, two plain accumulators (unweighted
-prefix sums) give relative distance above $11.7\%$, except with
-probability below $2^{-49.64}$ over the sampling of the encoder.
-A binary subset-sum precode instead gives distance above $12.56\%$,
-except with probability below $2^{-22.05}$. These addition-only encoders
-use fewer than $6.8125n$ and $3.3125n$ field additions, respectively,
-for output length $n$. Both exceed the binary rate-$1/2$
-Gilbert--Varshamov benchmark. The proof counts the supports and ranks of
-the zero equations a codeword must satisfy, retaining the dependence
-between cancellations.
+Large-field encoders for pseudorandom correlation generators can
+require millions of field multiplications. We replace the random
+coordinate scalings of large-field Block--Accumulate--Accumulate (BAA)
+codes with small integer feedback coefficients. We retain two random
+permutations and prove distance bounds even when every coefficient
+is one.
 
-Coefficient size and scan width extend the tradeoff. On one core, with
-a common implementation and setup failure below $2^{-40}$, encoding
-time ranges from $12.171$ ms at proved distance above $11.7\%$ to
-$32.342$ ms above $42.987\%$.
-A coefficient-independent upper bound limits every encoder with two
-width-one scans after the Newton precode to $39.6855\%$.
+At dimension $2^{20}$ and rate $1/2$ over $\F_p$ for $p=2^{128}-159$,
+a Newton precode followed by two independently permuted prefix sums gives
+relative distance above $11.7\%$ with setup failure below $2^{-49.64}$.
+A subset-sum precode gives distance above $12.56\%$ with failure below
+$2^{-22.05}$. The two encoders use $6.8125n-2$ and $3.3125n-2$
+field additions, respectively, for output length $n$. Both exceed
+the binary rate-$1/2$ Gilbert--Varshamov benchmark. The proof counts
+patterns of zero outputs and tracks the rank of the linear equations
+they impose across both passes.
 
-The distance and setup-failure bounds hold over $\F_p$ and every finite
-extension, covering all nonzero messages after setup. Timings are for
-$\F_p$. Extension preserves distance exactly because the encoder
-coefficients lie in the prime subfield. Changing characteristic requires
-a separate argument; we give field-transfer results in both directions,
-including counterexamples.
-\keywords{linear codes \and pseudorandom correlation generators \and
-learning parity with noise \and minimum distance \and finite fields}
+With the Newton precode, we sample feedback coefficients independently
+and uniformly. Feeding back one output with coefficients in
+$\{1,\ldots,64\}$ gives distance above $30.385\%$. Feeding back four
+outputs with coefficients in $\{1,\ldots,2^{16}\}$ gives distance
+above $42.987\%$. Both bounds have setup failure below $2^{-40}$.
+For the same precode and length, we prove that two passes using only
+the preceding output have distance at most $39.6855\%$, even with
+unrestricted coefficients.
+
+On one CPU core over $\F_p$, the Newton encoder takes $12.171$~ms
+with plain prefix sums and $32.342$~ms with four feedback terms.
+The bounds cover all nonzero messages after successful setup.
+Extending scalars from $\F_p$ preserves minimum symbol distance.
+Changing characteristic can reduce distance even for addition-only BAA.
+\keywords{linear codes \and minimum distance \and finite fields \and
+pseudorandom correlation generators \and learning parity with noise}
 \end{abstract}
+
+% LLNCS also writes proceedings-level title and author entries.
+\begingroup
+  \makeatletter
+  \let\l@title\@gobbletwo
+  \let\l@author\@gobbletwo
+  \makeatother
+  \setcounter{tocdepth}{2}
+  \small
+  \tableofcontents
+\endgroup
+\clearpage
 
 \section{Introduction}\label{sec:introduction}
 
-Pseudorandom correlation generators (PCGs) expand short seeds into long
-correlated strings, often through a linear encoder. Encoding over a large
-field makes the arithmetic cost of that encoder important. Addition-only
-circuits avoid field multiplications; small integer coefficients offer
-another way to trade arithmetic cost for distance. We ask:
+A prefix sum of $n$ field elements costs $n-1$ additions. The scaled
+large-field version of Block--Accumulate--Accumulate (BAA)
+codes~\cite{baa26,chosenbaa26} computes two such sums. Before each
+pass it multiplies every coordinate by an independent uniform nonzero
+field element. Direct evaluation thus uses $2n$ field multiplications
+just for the scalings. What distance can we guarantee if we remove
+these products?
 
-\begin{quote}
-What distance can addition-only encoders achieve over large fields,
-and what do small coefficients and wider scans buy?
-\end{quote}
+In pseudorandom correlation generators (PCGs), a local matrix--vector
+product can dominate the cost of expanding short seeds into millions
+of correlated field elements~\cite{ea22,baa26}. The security analysis
+also uses the minimum weight of a nonzero linear combination of the
+generator rows~\cite{silver21,stationary25}. We therefore need both
+fast encoding and a distance guarantee over the field of computation.
 
-A natural starting point is a binary encoding circuit evaluated over the
-large field, but its distance can change with the characteristic.
-Moreover, lifting a binary generator matrix entrywise can differ from
-lifting its factors and multiplying them over the new field.
-We instead give direct distance guarantees for a family of sparse
-encoding circuits with tunable scan width and coefficient size. These
-guarantees cover messages chosen after the encoder is sampled; a
-cancellation bound for each fixed message does not by itself establish
-minimum distance.
+The scalings play a key role in the distance proof. A prefix sum
+repeats its current value throughout a stretch of zero inputs.
+The next permutation scatters these copies but preserves their
+equality. Independent scalings randomize each nonzero copy afresh.
+Without them we must account for dependencies across both passes,
+even for a message chosen after seeing both permutations.
 
-\paragraph{The construction and its tradeoffs.}
-A local precode expands each block of eight input symbols to sixteen.
-The encoder then applies a number of rounds, two in all our results.
-Each round permutes the coordinates and applies a scan, in which each
-output is the current input plus $w$ weighted preceding outputs. Each
-coefficient is sampled independently from $\{1,\ldots,q\}$. We call the
-scan with $w=q=1$, an ordinary prefix sum, a \emph{plain accumulator}.
-For input length $k$, the precode output and all later vectors have
-length $n=2k$; the final vector is the codeword. This extends the
-block-and-accumulate (BAA) architecture~\cite{baa26}.
+We keep the two global permutations. At rate $1/2$ over $\F_p$ for
+$p=2^{128}-159$, additions alone suffice to exceed the binary
+Gilbert--Varshamov (GV) benchmark. With $64$ choices per coefficient
+we recover the $30\%$ distance target of chosen-block BAA. Feeding
+back four outputs gives distance above $42.987\%$. We prove that no
+choice of multipliers can attain this distance using one preceding
+output with the same local code and length.
 
-Our finite guarantees use $k=2^{20}$ and $p=2^{128}-159$. Setup samples
-the permutations and coefficients; a setup fails if the resulting code
-has smaller distance than claimed. With the $[16,8,9]$ Newton precode
-and two independently permuted plain accumulators, the relative distance
-exceeds $11.7\%$ except with probability below $2^{-49.64}$. We call this
-the \emph{all-one} encoder, after its scan coefficients. Encoding uses
-$6.8125n-2$ field additions, including the precode, which is evaluated
-with finite differences, and takes $12.171$ ms on one core of an AMD
-Ryzen 9 7950X.
+\input{technical-overview}
 
-The same precode with width one and coefficients up to 256 gives distance
-above $30.524\%$ in $17.897$ ms. Width four with coefficients up to
-$65536$ gives above $42.987\%$ in $32.342$ ms. Both use two permutations
-and have failure below $2^{-40}$. Tables~\ref{tab:width-one-small}
-and~\ref{tab:wide-measured} report all eleven configurations, timed with
-a common implementation. Products by small integers can be computed with
-additions, but our implementations for $q>1$ use native field
-multiplication.
+\subsection{Related work and scope}\label{sec:related}
 
-A binary subset-sum precode with two plain accumulators gives distance
-above $12.56\%$, failure below $2^{-22.05}$, and $3.3125n-2$ additions.
-Both addition-only guarantees exceed the binary rate-$1/2$
-Gilbert--Varshamov benchmark of approximately $11.003\%$, the usual
-reference point for the binary encoders used in PCGs. The
-Gilbert--Varshamov bound over $\F_p$ itself is close to $1/2$ at this
-rate and remains far above these guarantees. All guarantees fix the
-characteristic before setup and cover every nonzero message after a
-successful setup.
+\paragraph{Failure probabilities with and without scalings.}
+Khabbazian~\cite{baatails26} gives nearly matching upper and lower
+bounds on the failure probability at the large-field benchmarks
+of chosen-block BAA~\cite{chosenbaa26}, keeping the independent uniform
+scalings. For repetition followed by two permuted accumulators,
+Khabbazian~\cite{raatails26} also analyzes the unscaled construction
+for repetition factors $r\ge4$ and characteristic greater than $r$.
+Each repetition block contributes one independent symbol at rate
+$1/r$. Our rate-$1/2$ blocks carry eight symbols, and the number
+of degrees of freedom depends on which local outputs vanish.
+Appendix~\ref{sec:baa} treats repetition three separately.
 
-The same circuits work over every finite extension $\F_{p^m}$ with
-exactly the same symbol distance and setup-failure probability. All scalar
-coefficients lie in $\F_p$, so extension-field encoding splits into
-component encodings over $\F_p$. This applies to both additions and small
-integer coefficients. The numerical guarantees hold for characteristic
-$p=2^{128}-159$ and every extension degree $m$, but do not transfer to
-another characteristic. The reported timings are for $\F_p$.
+\paragraph{Which guarantees survive a change of field?}
+Unique-neighbor expansion gives field-independent distance bounds for
+some sparse matrices~\cite{silver21}. The weight analyses of binary
+expand-accumulate and expand-convolute codes~\cite{ea22,ec23} use
+binary arithmetic. Walsh--Hadamard PCGs~\cite{wht26} analyze codes
+directly over a large prime field. Sections~\ref{sec:fields}
+and~\ref{sec:baselines} separate scalar extension from a change of
+characteristic. We give counterexamples to general distance transfer
+and a positive result for dense binary generators over prescribed
+families of fields, at quadratic encoding cost. Appendix~\ref{sec:wht}
+studies a fixed-alphabet Walsh--Hadamard variant.
 
-\paragraph{Counting dependence and bounding distance from above.}
-The proof tracks which scan outputs vanish and how much rank the
-resulting zero equations add, avoiding a union bound over field-valued
-messages. For plain accumulators, a zero output that ends a run of
-nonzero outputs may impose no new equation; counting whole runs pairs
-these free returns with the returns that do increase rank. Bounds that
-hold uniformly over the linear forms not yet constrained let the scans
-compose despite these dependencies.
-
-A separate upper bound limits every two-scan width-one Newton encoder
-to $39.6855\%$, regardless of coefficient size. Increasing the alphabet
-alone therefore cannot reach the proved width-four point. A gap remains
-between the width-one lower and upper bounds.
-
-\paragraph{What survives a field change.}
-Scalar extension preserves distance. Changing characteristic can reduce
-it, even for an addition-only BAA encoder over a prime exceeding the code
-length. A binary-matrix family has positive binary relative distance and
-vanishing ternary relative distance, though its rate vanishes. Conversely,
-dense random binary generators give distance near $1/2$ at sufficiently
-small constant rate over prescribed finite families of fields. Their
-failure bound depends on the number of fields, not their sizes, but
-direct encoding of these dense codes has quadratic cost.
-
-\paragraph{Related work.}
-Unique-neighbor expansion proves
-field-independent distance for some sparse matrices~\cite{silver21}.
-Binary expand-accumulate and expand-convolute analyses track binary weight
-processes~\cite{ea22,ec23}. Security analyses can accommodate a smaller
-distance through noise parameters, but still need a justified distance
-bound~\cite{silver21,stationary25}. Walsh--Hadamard PCGs analyze codes
-directly over a large prime field~\cite{wht26}. The appendices study
-repetition-based BAA and a fixed-alphabet Walsh--Hadamard variant, distinguishing
-their unresolved predictions from proved guarantees.
-
-\paragraph{Organization.}
-Sections~\ref{sec:fields}--\ref{sec:baselines} give transfer baselines;
-Section~\ref{sec:width-coefficient} gives the construction and tradeoffs.
-Section~\ref{sec:distance-proof} develops the counting argument, and
-Section~\ref{sec:discussion} discusses open questions. The appendices
-provide supporting studies, including a four-input precode
-(Appendix~\ref{sec:small-scans}), proof refinements, and finite
-verification.
+Using these codes in a PCG still requires a security analysis for the
+chosen field and noise parameters.
 
 \section{Field changes and their security role}\label{sec:fields}
 
@@ -273,8 +239,8 @@ gives efficient attacks against the proposed Silver codes and develops a new
 binary code with a direct distance proof~\cite{ec23}.  Its Markov-chain
 analysis is binary; it is not a change-of-characteristic theorem.
 
-Stationary Syndrome Decoding gives a complementary security result.  Against
-linear tests, its bias depends explicitly on code distance and noise weight,
+For Stationary Syndrome Decoding, the bias against linear tests
+depends explicitly on code distance and noise weight,
 and a larger noise weight can offset a smaller distance in that model
 \cite{stationary25}.  This tradeoff does not establish the distance of the
 matrix over a new field.  A code theorem and a security compensation argument
@@ -458,6 +424,7 @@ certificates for the direct construction.
 \bibliography{references}
 
 \appendix
+\addtocontents{toc}{\protect\medskip\protect\setcounter{tocdepth}{1}}
 \renewcommand{\theHsection}{\Alph{section}}
 \input{baa-case-study}
 \input{walsh-hadamard-case-study}

@@ -1,0 +1,198 @@
+\subsection{Technical Overview}\label{sec:technical-overview}
+
+\paragraph{Binary BAA.}
+How much arithmetic does it take to spread every nonzero message over
+a large fraction of the output? In the Block--Accumulate--Accumulate
+(BAA) construction of Kolesnikov et al.~\cite{baa26}, a block encoder
+$B$ maps a message $x$ of length $k$ to a vector $v$ of length $n$.
+Two independent uniform permutations $P_1,P_2$ alternate with prefix
+sums $A$ to mix the blocks globally.
+\[
+  x \xrightarrow{B} v
+    \xrightarrow{P_1} u^{(1)} \xrightarrow{A} c^{(1)}
+    \xrightarrow{P_2} u^{(2)} \xrightarrow{A} c^{(2)} .
+\]
+The first permutation scatters the nonzero symbols of $v$. Once a
+prefix sum becomes nonzero it stays nonzero until a cancellation.
+The second round repeats this process on the resulting vector.
+
+The original construction samples independent systematic binary maps
+for the blocks. Over $\F_2$, each nonzero input toggles the running sum,
+so the input support determines the entire trajectory. This makes
+it possible to propagate weight distributions through both rounds.
+The distance of the binary code is unchanged over $\F_{2^m}$
+(Theorem~\ref{thm:extension}). Over an odd prime field, however,
+$(1,1)$ and $(1,-1)$ have the same nonzero positions but prefix sums
+$(1,2)$ and $(1,0)$. Kolesnikov et al.~\cite{baa26} proposed random
+nonzero coordinate scalings for this setting and left the distance
+analysis open.
+
+\paragraph{Chosen-block BAA.}
+Peceny and Rindal~\cite{chosenbaa26} use the same short code in every
+block, chosen for its distance and encoding cost. In the scaled
+large-field variant each round takes a permuted input $u$ and computes
+\[
+  y_i=y_{i-1}+d_i u_i,\qquad y_{-1}=0,
+\]
+where the $d_i$ are independent uniform nonzero field elements.
+For fixed nonzero $u_i$ and $y_{i-1}$, exactly one choice of $d_i$
+returns the sum to zero. The proof compares the number of such returns
+across both rounds with the degrees of freedom in the active blocks.
+At $k=2^{20}$ and rate $1/2$, a $[16,8,9]$
+Reed--Solomon block gives a $30\%$ relative distance guarantee over
+every field of size at least $2^{127}$.
+
+\paragraph{How small can the multipliers be?}
+To compare the two constructions, write the scaled accumulator in
+feedback form. Setting $c_i=y_i/d_i$ gives $c_0=u_0$ and
+\[
+  c_i=u_i+(d_{i-1}/d_i)c_{i-1}\qquad (i\ge1).
+\]
+The second round's independent uniform scalings absorb the first
+round's factors $d_i$ after permutation. The final rescaling preserves
+Hamming weight. The ratios remain independent uniform nonzero field
+elements because the map from the $d_i$ to $d_0$ and the ratios is
+bijective.
+
+We draw the feedback coefficients directly from a small set of
+integers. We also allow feedback from the last $w$ outputs. The
+resulting \emph{scan} computes
+\[
+  c_i=u_i+\sum_{j=1}^{\min(w,i)} a_{i,j}c_{i-j},
+  \qquad a_{i,j}\in\{1,\ldots,q\},\qquad 0\le i<n .
+\]
+The \emph{width} $w$ is the number of previous outputs retained.
+The \emph{alphabet size} $q$ counts the allowed integers. We fix
+$p=2^{128}-159$. At $q=64$, for example, each multiplier lies between
+$1$ and $64$ and acts on a 128-bit field element. Six bits specify
+$a_{i,j}-1$. Every timed configuration has $a_{i,j}\le 2^{16}$.
+
+We replace both copies of $A$ by scans. At setup we draw every
+$a_{i,j}$ uniformly from $\{1,\ldots,q\}$, independently across
+positions, feedback terms and rounds, and independently of $P_1,P_2$.
+The encoder returns the entire second scan.
+For $w=q=1$ each scan is an ordinary prefix sum, and the two
+permutations are the only randomness. At fixed width the work is
+linear in the code length.
+
+\paragraph{An addition-only local code.}
+Our Newton precode interprets eight symbols as the initial value and
+seven successive differences of a polynomial of degree at most seven.
+Adding each difference to the quantity one level below advances the
+evaluation by one point. Fifteen evaluations and the last difference
+give a $[16,8,9]$ code using 77 additions per block
+(Section~\ref{sec:width-coefficient}). Thus $n=2k$, and each nonzero
+block produces at least nine nonzero symbols before the first permutation.
+
+\begin{table}[t]
+\centering
+\caption{Proved relative distance and setup failure at $k=2^{20}$,
+rate $1/2$, over $\F_p$ for $p=2^{128}-159$. The first row uses
+uniform nonzero input scalings~\cite[Theorem~7.1]{chosenbaa26}.
+Our rows use the Newton precode (Theorems~\ref{thm:width-one-small}
+and~\ref{thm:wider-guarantees}). Times exclude setup and use one
+Ryzen 9 7950X core. The dash indicates no comparable measurement.}
+\label{tab:overview}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcrrr@{}}
+\toprule
+Encoder & Width & Distance & Failure below & Time (ms)\\
+\midrule
+Scaled chosen-block BAA & 1 & $>30\%$ & $2^{-137.56}$ & ---\\
+\midrule
+Plain prefix sums & 1 & $>11.7\%$ & $2^{-49.64}$ & 12.171\\
+$a_{i,j}\in\{1,\ldots,64\}$ & 1 & $>30.385\%$ & $2^{-56.92}$ & 17.982\\
+$a_{i,j}\in\{1,\ldots,256\}$ & 1 & $>30.524\%$ & $2^{-59.13}$ & 17.897\\
+$a_{i,j}\in\{1,\ldots,2048\}$ & 2 & $>39.56\%$ & $2^{-57.87}$ & 22.994\\
+$a_{i,j}\in\{1,\ldots,65536\}$ & 4 & $>42.987\%$ & $2^{-61.76}$ & 32.342\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Distance and cost.}
+Relative minimum distance is the smallest fraction of nonzero output
+symbols over all nonzero messages. A setup fails if even one message
+violates the claimed bound. Thus Table~\ref{tab:overview} covers messages
+chosen after seeing the encoder. The same bounds hold simultaneously
+over every finite extension of $\F_p$ because all coefficients lie
+in $\F_p$ (Corollary~\ref{cor:encoder-extension}).
+
+\begin{enumerate}
+\item \emph{Additions alone.}
+The Newton precode uses 77 additions per block. Including both prefix
+sums gives $6.8125n-2$ additions. A subset-sum code uses 21 additions
+per block, or $3.3125n-2$ in total. It gives distance above $12.56\%$
+with failure below $2^{-22.05}$ (Theorem~\ref{thm:subset-sum-gv}).
+We did not time this variant.
+Both bounds exceed the binary rate-$1/2$ Gilbert--Varshamov benchmark
+of about $11.003\%$. Over $\F_p$ the benchmark is about $49.2\%$.
+
+\item \emph{Small coefficients.}
+At width one, $64$ choices suffice to reach the earlier $30\%$
+target, with a weaker setup-failure bound and for a fixed characteristic.
+Our implementation uses native multiplication for $q>1$. Increasing
+$q$ from $2$ to $256$ raises the distance lower bound from $14.3\%$
+to $30.524\%$ while the measured times stay near $18$~ms
+(Section~\ref{sec:matched-timings}).
+
+\item \emph{Wider feedback.}
+Enlarging the local block gave diminishing gains in the estimates
+of~\cite[Section~7.8]{chosenbaa26}. The accumulator still carried one
+field element of state. We keep the block fixed. Width four gives
+distance above $42.987\%$, beyond the $39.6855\%$ ceiling for two
+width-one scans with this precode and length, even with unrestricted
+coefficients.
+\end{enumerate}
+
+\paragraph{Why width matters.}
+Chosen-block BAA~\cite[Section~6]{chosenbaa26} identifies permutation
+patterns that force low-weight words for all scalings. We prove an
+upper bound for \emph{every} pair of permutations. At width one the
+inverse scan computes $u_i=c_i-a_{i,1}c_{i-1}$ for $i\ge1$. One
+output affects at most two recovered inputs, hence at most four
+local blocks through both inverse rounds.
+
+Each parity-check column thus touches at most four blocks. Choose
+$b$ of the $g=n/16$ blocks uniformly at random. Let $X$ count the
+columns supported entirely on their $8b$ checks. Each column is
+counted whenever the selection includes all the blocks it touches.
+At $b=104033$ this gives
+\[
+  \E[X]\ \ge\ n\,\frac{\binom{b}{4}}{\binom{g}{4}}\ >\ 8b .
+\]
+Some $8b+1$ columns are therefore dependent, giving a nonzero word
+of weight at most $832265$, or $39.6855\%$ of $n$ rounded up
+(Section~\ref{sec:group-ceiling}). At width four each column can
+touch up to $25$ blocks, weakening this restriction.
+
+\paragraph{How we prove distance without random scalings.}
+A low-weight codeword requires many zero outputs. Each prescribed
+zero is a linear equation in the message. For example, if a plain
+accumulator starts at zero and reads $s,t,s,t$, returning to zero
+after two steps requires $s+t=0$. The return after four steps then
+imposes no new equation. Treating the two cancellations as independent
+could overstate the distance guarantee.
+
+Fix a candidate support for the precode output. Requiring zeros
+outside this support leaves a message space of some dimension $D$.
+We count patterns of zeros across both scans and track the rank of
+the scan equations restricted to this space. Rank $D$ leaves only the
+zero message. A low-weight word therefore requires many zeros at a
+total rank of at most $D-1$.
+
+The coefficient alphabet enters this count directly. Suppose the
+last $w$ outputs, viewed as linear forms on the remaining message
+space, span a space of dimension $R$. Choose $R$ of these forms as a
+basis and expose the input and all other coefficients at this step.
+At most one assignment to the $R$ remaining coefficients makes the
+next output vanish identically. Thus a zero that imposes no new
+equation has probability at most $q^{-R}$ (Appendix~\ref{app:wide-mask}).
+
+At $q=1$ this bound gives no saving. For plain accumulators we
+count whole runs of nonzero outputs, accounting jointly for returns
+that increase rank and those that follow from earlier equations.
+Our bound for the second scan holds for every system of equations
+left by the first. This lets us combine the two bounds without
+assuming independent cancellations (Section~\ref{sec:distance-proof}).
+The resulting guarantees are lower bounds. Even at width one, the
+gap between $30.524\%$ and $39.6855\%$ remains open.
