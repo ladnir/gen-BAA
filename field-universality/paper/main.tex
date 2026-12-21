@@ -54,14 +54,15 @@ the binary rate-$1/2$ Gilbert--Varshamov benchmark. The proof counts
 patterns of zero outputs and tracks the rank of the linear equations
 they impose across both passes.
 
-With the Newton precode, we sample feedback coefficients independently
-and uniformly. Feeding back one output with coefficients in
-$\{1,\ldots,64\}$ gives distance above $30.385\%$. Feeding back four
-outputs with coefficients in $\{1,\ldots,2^{16}\}$ gives distance
-above $42.987\%$. Both bounds have setup failure below $2^{-40}$.
-For the same precode and length, we prove that two passes using only
-the preceding output have distance at most $39.6855\%$, even with
-unrestricted coefficients.
+With the Newton precode, feeding back one output with independent
+uniform coefficients in $\{1,\ldots,64\}$ gives distance above
+$30.385\%$. We prove a structural limit on this approach. For every
+linear $[16,8]$ block code and every pair of permutations, two width-one
+passes have distance at most $39.6855\%$, even with unrestricted
+coefficients. With the same Newton precode and two passes,
+we exceed this limit by feeding back four outputs. Independent uniform
+coefficients in $\{1,\ldots,2^{16}\}$ give distance above $42.987\%$.
+Both lower bounds have setup failure below $2^{-40}$.
 
 On one CPU core over $\F_p$, the Newton encoder takes $12.171$~ms
 with plain prefix sums and $32.342$~ms with four feedback terms.
@@ -86,13 +87,11 @@ pseudorandom correlation generators \and learning parity with noise}
 
 \section{Introduction}\label{sec:introduction}
 
-A prefix sum of $n$ field elements costs $n-1$ additions. The scaled
-large-field version of Block--Accumulate--Accumulate (BAA)
-codes~\cite{baa26,chosenbaa26} computes two such sums. Before each
-pass it multiplies every coordinate by an independent uniform nonzero
-field element. Direct evaluation thus uses $2n$ field multiplications
-just for the scalings. What distance can we guarantee if we remove
-these products?
+Scaled large-field Block--Accumulate--Accumulate (BAA)
+codes~\cite{baa26,chosenbaa26} compute two prefix sums of length $n$.
+Before each pass they multiply every coordinate by an independent
+uniform nonzero field element. What distance can we guarantee if
+we remove these $2n$ field multiplications?
 
 In pseudorandom correlation generators (PCGs), a local matrix--vector
 product can dominate the cost of expanding short seeds into millions
@@ -108,13 +107,18 @@ equality. Independent scalings randomize each nonzero copy afresh.
 Without them we must account for dependencies across both passes,
 even for a message chosen after seeing both permutations.
 
-We keep the two global permutations. At rate $1/2$ over $\F_p$ for
-$p=2^{128}-159$, additions alone suffice to exceed the binary
-Gilbert--Varshamov (GV) benchmark. With $64$ choices per coefficient
-we recover the $30\%$ distance target of chosen-block BAA. Feeding
-back four outputs gives distance above $42.987\%$. We prove that no
-choice of multipliers can attain this distance using one preceding
-output with the same local code and length.
+At dimension $2^{20}$ and rate $1/2$ over $\F_p$ for $p=2^{128}-159$,
+additions alone suffice to exceed the binary Gilbert--Varshamov (GV)
+benchmark. With $64$ choices per coefficient we recover the $30\%$
+distance target of chosen-block BAA.
+
+Does the accumulator itself limit distance? The diminishing gains
+from larger blocks led Peceny and Rindal~\cite[Section~7.8]{chosenbaa26}
+to suspect that one field element of state is a bottleneck. We prove
+that two width-one passes have distance at most $39.6855\%$ for any
+linear $[16,8]$ block and arbitrary coefficients. With a $[16,8,9]$
+Newton block, feeding back four outputs exceeds $42.987\%$ with high
+probability using just two permutations (Corollary~\ref{cor:width-separation}).
 
 \input{technical-overview}
 
@@ -371,16 +375,21 @@ $32.342$ ms with width four, all with setup failure below $2^{-40}$ and
 timed over $\F_p$. These are proved lower bounds, not measurements of
 the codes' actual minimum distances.
 
-The design variables have different effects. Moving from plain
-accumulators to native products at $q=2$ raises the time from
-$12.171$ ms to about $17.9$ ms. Beyond that switch, a larger coefficient
-alphabet improves the lower bound at little additional measured cost,
-but the gains shrink across the reported width-one range. Larger width
-costs more arithmetic and metadata,
-but permits stronger distance guarantees. The deterministic ceiling at
-$39.6855\%$ shows that coefficient size alone cannot take two width-one
-scans to the width-four point. It does not explain the entire gap
-between that ceiling and the best width-one lower bound.
+Moving from plain accumulators to native products at $q=2$ raises the
+time from $12.171$ ms to about $17.9$ ms. Larger alphabets then improve
+the lower bound at little additional measured cost, with diminishing
+gains at width one. Wider feedback costs more arithmetic and metadata,
+but achieves a distance beyond the reach of any width-one coefficients
+(Corollary~\ref{cor:width-separation}).
+
+This separation supports the explanation proposed for chosen-block
+BAA~\cite[Section~7.8]{chosenbaa26}. For the scaled $[16,8,9]$ ensemble,
+the earlier $30.8\%$
+estimate marks a numerical transition in the expected count of
+structural obstructions~\cite[Section~7.5]{chosenbaa26}. Our
+$39.6855\%$ upper bound holds for every setup at the stated length.
+Whether the earlier transition predicts the typical minimum distance
+of the scaled ensemble remains open.
 
 The local precode supplies another tradeoff. The binary subset-sum block
 followed by two plain accumulators proves distance above $12.56\%$ with

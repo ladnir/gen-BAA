@@ -16,16 +16,13 @@ The first permutation scatters the nonzero symbols of $v$. Once a
 prefix sum becomes nonzero it stays nonzero until a cancellation.
 The second round repeats this process on the resulting vector.
 
-The original construction samples independent systematic binary maps
-for the blocks. Over $\F_2$, each nonzero input toggles the running sum,
-so the input support determines the entire trajectory. This makes
-it possible to propagate weight distributions through both rounds.
-The distance of the binary code is unchanged over $\F_{2^m}$
-(Theorem~\ref{thm:extension}). Over an odd prime field, however,
-$(1,1)$ and $(1,-1)$ have the same nonzero positions but prefix sums
-$(1,2)$ and $(1,0)$. Kolesnikov et al.~\cite{baa26} proposed random
-nonzero coordinate scalings for this setting and left the distance
-analysis open.
+The blocks use independent systematic binary maps. Over $\F_2$ each
+nonzero input toggles the sum, so support alone determines the output
+and one can track weight distributions through both rounds. Distance
+is unchanged over $\F_{2^m}$ (Theorem~\ref{thm:extension}). Over an
+odd prime field, $(1,1)$ and $(1,-1)$ have the same support but prefix
+sums $(1,2)$ and $(1,0)$. Kolesnikov et al.~\cite{baa26} proposed
+random nonzero coordinate scalings here and left the analysis open.
 
 \paragraph{Chosen-block BAA.}
 Peceny and Rindal~\cite{chosenbaa26} use the same short code in every
@@ -119,13 +116,12 @@ in $\F_p$ (Corollary~\ref{cor:encoder-extension}).
 
 \begin{enumerate}
 \item \emph{Additions alone.}
-The Newton precode uses 77 additions per block. Including both prefix
-sums gives $6.8125n-2$ additions. A subset-sum code uses 21 additions
-per block, or $3.3125n-2$ in total. It gives distance above $12.56\%$
-with failure below $2^{-22.05}$ (Theorem~\ref{thm:subset-sum-gv}).
-We did not time this variant.
-Both bounds exceed the binary rate-$1/2$ Gilbert--Varshamov benchmark
-of about $11.003\%$. Over $\F_p$ the benchmark is about $49.2\%$.
+Including both prefix sums, the Newton encoder costs $6.8125n-2$
+additions. A subset-sum block uses 21 additions, giving $3.3125n-2$
+in total and distance above $12.56\%$ with failure below $2^{-22.05}$
+(Theorem~\ref{thm:subset-sum-gv}). We did not time this variant.
+Both bounds exceed the binary rate-$1/2$ GV benchmark of about
+$11.003\%$. Over $\F_p$ the benchmark is about $49.2\%$.
 
 \item \emph{Small coefficients.}
 At width one, $64$ choices suffice to reach the earlier $30\%$
@@ -136,34 +132,32 @@ to $30.524\%$ while the measured times stay near $18$~ms
 (Section~\ref{sec:matched-timings}).
 
 \item \emph{Wider feedback.}
-Enlarging the local block gave diminishing gains in the estimates
-of~\cite[Section~7.8]{chosenbaa26}. The accumulator still carried one
-field element of state. We keep the block fixed. Width four gives
-distance above $42.987\%$, beyond the $39.6855\%$ ceiling for two
-width-one scans with this precode and length, even with unrestricted
-coefficients.
+Increasing block length from $16$ to $64$ moved the estimated
+rate-$1/2$ trace threshold from $30.5\%$ to $31.9\%$~\cite[Table~3]{chosenbaa26}.
+We keep length $16$ and increase the state from one field element
+to four. Our $42.987\%$ lower bound exceeds the $39.6855\%$ ceiling
+for two width-one scans with \emph{any} linear $[16,8]$ block code.
 \end{enumerate}
 
 \paragraph{Why width matters.}
 Chosen-block BAA~\cite[Section~6]{chosenbaa26} identifies permutation
-patterns that force low-weight words for all scalings. We prove an
-upper bound for \emph{every} pair of permutations. At width one the
-inverse scan computes $u_i=c_i-a_{i,1}c_{i-1}$ for $i\ge1$. One
-output affects at most two recovered inputs, hence at most four
-local blocks through both inverse rounds.
+patterns that force low-weight words for all scalings. Our bound holds
+for \emph{every} pair of permutations. At width one, inverting a scan
+gives $u_i=c_i-a_{i,1}c_{i-1}$ for $i\ge1$. One output affects at most
+two recovered inputs and hence at most four blocks after both rounds.
+Larger coefficients cannot reach a fifth block. At width four each inverse
+step can reach five inputs, hence up to $25$ blocks in two rounds.
 
-Each parity-check column thus touches at most four blocks. Choose
-$b$ of the $g=n/16$ blocks uniformly at random. Let $X$ count the
-columns supported entirely on their $8b$ checks. Each column is
-counted whenever the selection includes all the blocks it touches.
-At $b=104033$ this gives
+Each $[16,8]$ block contributes eight parity checks. Choose $b$ of the
+$g=n/16$ blocks uniformly. Let $X$ count the parity-check columns
+supported entirely on their $8b$ rows. At width one each column
+touches at most four blocks, so for $b=104033$,
 \[
   \E[X]\ \ge\ n\,\frac{\binom{b}{4}}{\binom{g}{4}}\ >\ 8b .
 \]
 Some $8b+1$ columns are therefore dependent, giving a nonzero word
 of weight at most $832265$, or $39.6855\%$ of $n$ rounded up
-(Section~\ref{sec:group-ceiling}). At width four each column can
-touch up to $25$ blocks, weakening this restriction.
+(Section~\ref{sec:group-ceiling}).
 
 \paragraph{How we prove distance without random scalings.}
 A low-weight codeword requires many zero outputs. Each prescribed

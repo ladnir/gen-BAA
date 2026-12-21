@@ -257,10 +257,13 @@ finite guarantee nor a timing for width eight. A finite guarantee must
 cover all sparse weights and dense support profiles, including their
 finite counting factors.
 
-\subsection{A coefficient-independent obstruction}\label{sec:group-ceiling}
+\subsection{A distance separation between widths one and four}\label{sec:group-ceiling}
 
-Coefficient size cannot overcome every limitation of a narrow scan.
-The following count gives an upper bound for each fixed encoder.
+The width-four encoder uses both more feedback terms and a larger
+coefficient alphabet than the width-one encoders we timed. Could
+larger coefficients alone account for the distance gain? We answer
+this question by bounding the distance of every width-one encoder
+at these parameters, using only the sparsity of the inverse scans.
 
 \begin{lemma}\label{lem:check-group-ceiling}
 Let $n=2\rho g$, and let $H$ be a parity-check matrix with $g$ groups of
@@ -284,8 +287,8 @@ dependent, and their dependence gives a nonzero word of weight at most
 $\rho b+1$ in $\ker H$.
 \end{proof}
 
-The Newton precode has a block diagonal parity check $H_0$, with eight
-rows per block. Write $G_j=A_{w,a_j}^{-1}$. With the convention
+Any linear $[16,8]$ block code gives a block diagonal parity check
+$H_0$ with eight rows per block. Write $G_j=A_{w,a_j}^{-1}$. With the convention
 in~\eqref{eq:width-family}, an output parity check is
 \[
  H=H_0P_1^{-1}G_1\cdots P_L^{-1}G_L.
@@ -316,11 +319,27 @@ $(2,2)$ & 9 & 961553 & $45.8505\%$\\
 \bottomrule
 \end{tabular}
 \end{center}
-The percentages are rounded upward. These bounds hold for every
-permutation and every coefficient choice, including full-field
-coefficients. In particular, two width-one scans cannot reach $44\%$,
-even after one additional width-one scan without another permutation.
-For fixed $\Delta$ and growing $g$, the relative ceiling tends to
-$\tfrac12 2^{-1/(\Delta-1)}$. The bound does not determine typical distance:
-the best achieved width-one lower bound and its ceiling still leave
-a gap between $30.524\%$ and $39.6855\%$.
+The percentages round up. Even an extra scan without a new permutation
+leaves the ceiling below $44\%$. For fixed $\Delta$ and growing $g$,
+the relative ceiling tends to $\tfrac12 2^{-1/(\Delta-1)}$.
+
+\begin{corollary}[Width separation]\label{cor:width-separation}
+Fix $p=2^{128}-159$, $k=2^{20}$ and $n=2k$. For any linear $[16,8]$
+block code over $\F_p$ followed by two permuted width-one scans,
+$d_{\min}\le832265$ for every choice of permutations and coefficients.
+This includes scaled chosen-block BAA with a $[16,8,9]$ Reed--Solomon
+block. For $B_8$ followed by two random width-four scans as
+in~\eqref{eq:width-family} with $q=2^{16}$, $d_{\min}\ge901503$
+except with probability below $2^{-61.76}$.
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{lem:check-group-ceiling} with $\Delta=4$ and $b=104033$.
+The scaled accumulator of~\cite[Theorem~7.1]{chosenbaa26} has inverse
+$u_i=(y_i-y_{i-1})/d_i$ with $y_{-1}=0$, so each inverse column still
+has at most two nonzeros. The width-four bound follows from
+Theorem~\ref{thm:wider-guarantees} and Table~\ref{tab:wide-measured}.
+\end{proof}
+
+Without a third permutation, a successful width-four setup gains at least
+$69\,238$ symbols of minimum distance, or more than $3.3$ percentage points.
