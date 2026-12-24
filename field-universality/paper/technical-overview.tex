@@ -75,15 +75,16 @@ block produces at least nine nonzero symbols before the first permutation.
 $p=2^{128}-159$. The first row uses the scaled chosen-block
 bound~\cite[Theorem~7.1]{chosenbaa26}. All times are our forward
 implementations on the same Intel Core i9-14900HX, excluding setup.
-Every row except the last uses the Newton block. Width $w$ counts
-feedback terms and $q$ counts choices per coefficient.}
+Every row except the last uses the Newton block. For the systematic
+Reed--Solomon comparison see p.~\pageref{par:block-comparison}.
+Width $w$ counts feedback terms and $q$ counts choices per coefficient.}
 \label{tab:overview}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Encoder & Distance & Failure below & Time (ms)\\
 \midrule
-Full-field input scalings & $>30\%$ & $2^{-137.56}$ & 43.684\\
+Scaled chosen-block BAA & $>30\%$ & $2^{-137.56}$ & 43.684\\
 \midrule
 Plain prefix sums & $>11.7\%$ & $2^{-49.64}$ & 27.827\\
 $w=1,\ q=64$ & $>30.385\%$ & $2^{-84.31}$ & 30.653\\

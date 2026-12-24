@@ -126,50 +126,45 @@ products and the identity $2^{128}\equiv159\bmod p$. Small products
 multiply both 64-bit limbs. The plain and scaled prefix sums keep a
 wide running total and reduce each output.
 
-The experiment ran under Ubuntu 24.04.2 on WSL2, pinned to logical
-CPU 2. The host controlled placement and frequency. Six seeds and
-14 cases give 84 serial processes and 2604 timed encodings. Within
-each seed pair we reverse the case order, rotating by five positions
-between pairs. The input, permutations and coefficients use separate
-SplitMix64 streams. Fisher--Yates uses rejection sampling. These
-streams reproduce benchmark fixtures only. Buffers are reused and
-caches are left intact after warmup. Each process compares the whole
-output before and after measurement with a dense local reference and
-256-bit modular arithmetic. Separate boundary tests and address and
-undefined-behavior sanitizer checks cover all 14 implementations.
-The runner checks the schedule, recorded digests, and all 31 durations
-per process in \path{bench/samples.csv}. It regenerates
-Figure~\ref{fig:distance-time} in memory. The range in the figure
-describes variation across processes, without a confidence claim.
+We pinned the runs to logical CPU~2 under Ubuntu 24.04.2 on WSL2.
+The host controlled placement and frequency. Six seeds and 14 cases
+gave 84 serial processes and 2604 timed encodings. We reversed the
+order within seed pairs and rotated it by five positions between pairs.
+Separate SplitMix64 streams generated test inputs, permutations
+(Fisher--Yates with rejection sampling) and coefficients. We reused
+buffers and left caches intact after warmup. Each process checked
+every output against a dense 256-bit reference before and after timing.
+All cases passed boundary tests and address and undefined-behavior
+sanitizers. The runner checks the order, digests and 31 durations per
+process in \path{bench/samples.csv} and reconstructs
+Figure~\ref{fig:distance-time}.
 
 \paragraph{Transposed experiment.}
-The six configurations in Table~\ref{tab:transpose} reuse the forward
-setups and share a new length-$n$ input within each seed. We use the
-same platform, warmup and timing protocol. The order is balanced
-so each configuration occupies each position once over the six seeds.
-The 36 processes give 1116 timed compression calls. The reference
-propagates contributions using the original forward coefficients and
-scatters using the forward permutations, independently of the
-precomputed reverse arrays. It evaluates the local transposes directly.
-The source, checks and durations are in \path{bench/transpose/}.
+For Table~\ref{tab:transpose} we reused the forward setups and timing
+protocol with a new length-$n$ input per seed. Each case occupied
+each position once across six seeds, giving 1116 timed calls in 36
+processes. The reference in \path{bench/transpose/} uses the forward
+coefficients and permutations independently of the precomputed
+reverse arrays and evaluates each local transpose directly.
+
+The separate comparison in \path{bench/systematic/} uses the same
+protocol and scan code. We compute the systematic parities by forming
+the backward differences at $8$ and advancing eight steps. We check
+both directions against direct Lagrange interpolation. Timing the
+forward block map alone over the full input gave medians of
+$3.397$~ms for systematic Reed--Solomon and $3.013$~ms for Newton.
 
 \paragraph{Earlier measurements and certificates.}
-The repository also retains the original evidence under
-\path{replay-fc5fb71/} at its root. Its runner and generated tables
-refer to that revision. On an AMD Ryzen 9 7950X with GCC 15.2.0,
-the earlier Newton benchmarks measured $12.171$~ms for plain sums,
-$17.982$~ms at $q=64$ and $32.342$~ms at width four. Those runs used
-six seeds and 31 timed encodings per seed. They lack a matched
-prime-field scaled control and subset-sum measurement, so we use the
-new experiment for all direct comparisons. The four-input results in
-Table~\ref{tab:small-timing} also come from the earlier machine.
-The historical check reconstructs all seven four-input rows from
-1302 timed encodings. The archive omits a still earlier run used
-to cross-check the $q=40$ checksum. We independently evaluated
-the four-input map using 256-bit integers in \path{four/reference.cpp}.
-All 42 final-output checksums matched, including the six at $q=40$.
-Only the final checksum of each process is available for comparison.
-Neither new benchmark relies on the omitted run.
+The archive \path{replay-fc5fb71/} records earlier Newton timings
+on an AMD Ryzen 9 7950X with GCC 15.2.0 (six seeds, 31 calls each).
+Plain sums took $12.171$~ms, $q=64$ took $17.982$~ms and width four
+took $32.342$~ms. These runs lack scaled and subset-sum controls,
+so we exclude them from direct comparisons. The historical check
+reconstructs Table~\ref{tab:small-timing} from 1302 four-input
+encodings on that machine. The archive omits an earlier $q=40$
+cross-check and retains only each process's final checksum.
+Our 256-bit reference in \path{four/reference.cpp} matched all 42
+checksums, including the six at $q=40$.
 
 The earlier replay checks the eleven Newton rows and one subset-sum
 row at the same distance targets with the earlier failure bounds.

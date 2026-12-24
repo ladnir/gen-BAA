@@ -60,31 +60,29 @@ the two passes then use only additions and two independent random
 permutations.
 
 We work over $\F_p$, where $p=2^{128}-159$ is the largest 128-bit
-prime. At dimension $2^{20}$ and rate $1/2$, our Newton and
-subset-sum encoders use about $6.81$ and
-$3.19$ field additions per output symbol. Their relative distances
-exceed $11.7\%$ and $12.5\%$, with setup failure below $2^{-49.6}$
-and $2^{-26.9}$, respectively. Both exceed the binary rate-$1/2$
-Gilbert--Varshamov benchmark.
+prime. At dimension $2^{20}$ and rate $1/2$, Newton and subset-sum
+blocks give addition-only encoders using about $6.81$ and $3.19$
+additions per output symbol. Their relative distances exceed $11.7\%$
+and $12.5\%$, with setup failure below $2^{-49.6}$ and $2^{-26.9}$,
+respectively. Both exceed the binary Gilbert--Varshamov benchmark.
 
-With the Newton block and one feedback term, independent uniform draws
-from $\{1,\ldots,64\}$ suffice for distance above $30.385\%$,
-recovering the $30\%$ target of scaled chosen-block BAA.
-We prove that two width-one passes give distance at most $39.6855\%$
-for every linear $[16,8]$ block, every pair of permutations and even
-unrestricted feedback coefficients. Keeping the Newton block and
-feeding back four outputs with independent uniform coefficients
-in $\{1,\ldots,2^{16}\}$
-gives distance above $42.987\%$. Both randomized feedback bounds
-have setup failure below $2^{-84}$.
+With the Newton block and one feedback term, independent uniform
+coefficients in $\{1,\ldots,64\}$ give distance above $30.385\%$.
+This meets the $30\%$ target of scaled chosen-block BAA with a weaker
+failure bound. We implemented the earlier scheme over $\F_p$ with
+its systematic Reed--Solomon block. On one Intel Core i9-14900HX
+thread, the $64$-choice encoder reduced median time by $27.9\%$ for
+forward encoding and $36.0\%$ for transposed encoding.
+
+We prove that two passes with one feedback term give distance at
+most $39.6855\%$ for every linear $[16,8]$ block and all choices of
+permutations and coefficients. With four terms, the Newton block and
+independent uniform coefficients in $\{1,\ldots,2^{16}\}$ give distance
+above $42.987\%$. Both feedback schemes have setup failure below $2^{-84}$.
 
 For each fixed prime $\ell>2^{45}+1$, the same setup guarantees
 hold simultaneously for all nonzero messages over all extensions
-of $\F_\ell$. On one Intel Core i9-14900HX thread, forward encoding
-at the benchmark prime $p$ takes
-$30.653$~ms with $64$ choices and $43.684$~ms with full-field scalings
-and the same local code. Transposed encoding takes $32.602$ and
-$51.636$~ms, respectively.
+of $\F_\ell$.
 \keywords{linear codes \and minimum distance \and finite fields \and
 pseudorandom correlation generators \and learning parity with noise}
 \end{abstract}
@@ -121,8 +119,8 @@ code and reused it across all blocks. Their large-field analysis
 retains the random scalings. At dimension $2^{20}$ and rate $1/2$,
 a $[16,8,9]$ Reed--Solomon block gives relative distance above $30\%$
 with setup failure below $2^{-137.56}$ over fields of size at least
-$2^{127}$. We keep the chosen block and both permutations, and vary
-the arithmetic inside each pass.
+$2^{127}$. We retain both permutations and reuse one short code
+across all blocks. We change the arithmetic inside each pass.
 
 \paragraph{Why the scalings matter.}
 Over $\F_2$ every nonzero input toggles a prefix sum. Over an odd
@@ -181,14 +179,18 @@ run of nonzero outputs, distinguishing returns to zero that impose
 a new equation from those forced by earlier equations
 (Section~\ref{sec:distance-proof}).
 \item \textbf{Small coefficients at the chosen-block target.}
-We recover the earlier $30\%$ target using one feedback term with
-just $64$ coefficient choices. The bound is $>30.385\%$ with failure
-below $2^{-84.31}$. This row works in every characteristic above $64$.
-The earlier result includes large fields of small characteristic and
-gives a smaller upper bound on failure. With the same local map,
-field and permutations, our implementation reduces median time
-by $29.8\%$ for forward encoding and $36.9\%$ for compression
-(Sections~\ref{sec:matched-timings} and~\ref{sec:transpose}).
+We reach the $30\%$ distance target of scaled chosen-block BAA
+with one feedback term and just $64$ coefficient choices.
+We prove distance above $30.385\%$ with setup failure below
+$2^{-84.31}$ in every characteristic above $64$. Scaled chosen-block
+BAA gives a stronger failure bound ($2^{-137.56}$) and also covers
+large fields of small characteristic. We timed two versions of
+scaled chosen-block BAA over $\F_p$ (Section~\ref{sec:transpose},
+p.~\pageref{par:block-comparison}). Against the version with the
+original systematic Reed--Solomon block, our encoder reduced median
+time by $27.9\%$ for forward encoding and $36.0\%$ for compression.
+With the same Newton block in both encoders, the reductions were
+$25.3\%$ and $34.6\%$, respectively.
 \item \textbf{A separation by feedback width.}
 Peceny and Rindal~\cite[Section~7.8]{chosenbaa26} asked whether a
 single field element of state explains the limited gains from larger

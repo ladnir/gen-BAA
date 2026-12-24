@@ -1,7 +1,7 @@
 \section{Addition-only and small-coefficient encoders}\label{sec:width-coefficient}
 
-We retain the two permutations of BAA~\cite{baa26} and the repeated
-local code of chosen-block BAA~\cite{chosenbaa26}. Each permutation
+As in chosen-block BAA~\cite{chosenbaa26}, we use one short code for
+all blocks and retain the two permutations of BAA~\cite{baa26}. Each permutation
 is followed by a scan with small integer feedback coefficients.
 There are no separate coordinate scalings. We vary the width and
 coefficient alphabet at fixed dimension, length, and field, and
@@ -208,17 +208,15 @@ truncated toward zero, so the stated bounds are conservative.}
 \input{wider-results-table}
 \end{table}
 
-\paragraph{A matched scaled control.}
-We implemented both the precode and scans over $\F_p$. The control
-applies two layers of independent nonzero full-field input scalings
-and prefix sums to the same Newton precode. The chosen-block
-proof~\cite[Theorem~7.1]{chosenbaa26} uses the local MDS shortening
-dimensions. These are unchanged for the extended Reed--Solomon
-block~\eqref{eq:extended-newton-eight}. In particular, the evaluation
-at infinity is the leading coefficient up to the nonzero factor $7!$.
-The control therefore isolates the change in the scans, including the
-cost of reading the scalings. Prior transposed or binary-extension-field
-measurements would change the map or the arithmetic.
+\paragraph{Comparison with scaled chosen-block BAA.}
+The earlier implementation~\cite{chosenbaa26} used a systematic
+Reed--Solomon block over $\F_{2^{128}}$. To isolate the cost of the
+two passes, we implemented scaled chosen-block BAA over $\F_p$ with
+the same Newton block and permutations as our feedback encoders.
+Each pass scales every permuted input by an independent uniform
+nonzero field element before taking prefix sums. The only property
+of the block used in the distance proof~\cite[Theorem~7.1]{chosenbaa26}
+is its MDS shortening profile, the same for both $[16,8,9]$ blocks.
 
 \paragraph{Protocol.}
 We used one thread on an Intel Core i9-14900HX under WSL2 and GCC
@@ -318,15 +316,15 @@ number of coefficient products.
 \centering
 \caption{Compression $E^{\mathsf T}\colon\F_p^{2^{21}}\to\F_p^{2^{20}}$
 on one Intel Core i9-14900HX thread. Times give the median and range
-of six process medians. The last column divides the median by that
-of the scaled control in this experiment.}
+of six process medians. Ratios use scaled chosen-block BAA with the
+Newton block as the baseline.}
 \label{tab:transpose}
 \small
 \begin{tabular}{lrrr}
 \toprule
 Encoder & Median (ms) & Range (ms) & Ratio\\
 \midrule
-Full-field input scalings & 51.636 & 48.718--55.746 & 1.000\\
+Scaled chosen-block BAA & 51.636 & 48.718--55.746 & 1.000\\
 $w=1,\ q=64$ & 32.602 & 30.456--34.545 & 0.631\\
 Newton, plain & 24.788 & 24.488--28.003 & 0.480\\
 Subset sum, plain & 26.042 & 23.920--27.291 & 0.504\\
@@ -351,8 +349,19 @@ between $0.607$ and $0.670$. Width four takes less time than the
 scaled control on all six seeds here, reversing the ordering in
 forward encoding. The two plain circuits exchange order across
 seeds. The direction of multiplication therefore matters for a
-practical comparison. Neither experiment includes noise sampling
-or any other protocol step.
+practical comparison. We exclude noise sampling and other protocol steps.
+
+\paragraph{How much does the block matter?}\label{par:block-comparison}
+We repeated the comparison with two versions of scaled chosen-block
+BAA over $\F_p$. One uses the earlier systematic Reed--Solomon map
+with data at $1,\ldots,8$ and parity at $9,\ldots,16$. The other uses
+our Newton block. With the same inputs and permutations, median
+forward times were $39.836$ and $38.445$~ms, respectively, versus
+$28.733$~ms for our $q=64$ encoder. The corresponding compression
+times were $50.377$, $49.244$ and $32.227$~ms. Thus most of the
+savings came from changing the two passes. The $q=64$ encoder
+took less time than both scaled versions on all six seeds in both
+directions.
 
 \subsection{The width and coefficient grid}
 
