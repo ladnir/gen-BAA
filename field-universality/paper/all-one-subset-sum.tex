@@ -22,10 +22,10 @@ permuted plain accumulators.
 
 \begin{theorem}\label{thm:subset-sum-gv}
 For $p=2^{128}-159$, $k=2^{20}$, and $n=2k$, the encoder $E$ has rate
-$1/2$ for every setup. Except with probability less than $2^{-22.05}$
+$1/2$ for every setup. Except with probability less than $2^{-26.94}$
 over the two independent uniform permutations, its minimum distance is
 at least $263403$, which exceeds $12.56\%$ of $n$. Encoding uses exactly
-$3.3125n-2=6946814$ field additions, with no subtractions or field
+$3.1875n-2=6684670$ field additions, with no subtractions or field
 multiplications.
 \end{theorem}
 
@@ -36,15 +36,41 @@ compare its actual distance with that of the same circuit over $\F_2$,
 or give an asymptotic family theorem.
 
 \paragraph{Circuit.}
-The systematic copy gives injectivity. To compute the remaining outputs,
-first form $x_0+x_j$ for $j\in\{1,2,3\}$, using the usual three-bit
-representation of the indices. Together with $0$, these three indices
-form a two-dimensional subspace of $\F_2^3$, so every nonzero $i$ is
-orthogonal to at least one of them. For such a $j$, the shared sum
-$x_0+x_j$ and two further inputs compute $y_i$ in two additions.
-Finally, $y_0=y_1+((x_1+x_3)+(x_5+x_7))$ costs four additions. The
-block therefore uses $3+14+4=21$ additions, and the two scans use
-$2(n-1)$.
+The systematic copy gives injectivity. Number the inputs in binary
+with the least significant bit indexed by $1$. The five shared sums
+\[
+ a=x_0+x_1,\quad b=x_0+x_2,\quad c=x_0+x_3,\quad
+ r=x_1+x_3,\quad s=x_5+x_7
+\]
+give all eight outputs as follows.
+\[
+\begin{array}{ll}
+ y_1=b+(x_4+x_6),& y_2=a+(x_4+x_5),\\
+ y_3=c+(x_4+x_7),& y_4=b+r,\\
+ y_5=b+s,& y_6=a+(x_6+x_7),\\
+ y_7=c+(x_5+x_6),& y_0=y_1+(r+s).
+\end{array}
+\]
+In particular, $y_0$ reuses both pairs from $y_4$ and $y_5$.
+The block takes $5+5\cdot2+2+2=19$ additions. There are $n/16$
+blocks and the two scans take $2(n-1)$ additions.
+
+\paragraph{Local optimality in the addition-only model.}
+For this particular local map, 19 binary additions are necessary
+if copying is free and no subtraction or scalar multiplication is
+allowed. Indeed, in a putative circuit with at most 18 gates all
+integer coefficients are at most $2^{18}<p$. Hence no reduction
+can mask repeated inputs, and every useful gate is a subset sum.
+Each of $y_1,\ldots,y_7$ has a tree with exactly three additions.
+Two distinct four-element supports intersect in a pair $\{0,j\}$.
+Consequently a gate shared by two such trees must compute $x_0+x_j$.
+Each tree contains at most one shared pair, and each pair occurs
+in at most three trees. If $r$ shared gates account for $u$ uses,
+then $u\le\min(7,3r)$, so $u-r\le4$. The seven trees therefore need
+at least $21-4=17$ distinct gates. One further gate cannot produce
+$y_0$. It would have to combine two disjoint four-element sums,
+yet every available four-element sum contains $x_0$.
+This lower bound applies to the local map alone.
 
 \paragraph{Support catalog.}
 Let $Z$ be a set of local output coordinates constrained to zero, and let
@@ -81,38 +107,30 @@ $s$ & $[z^s]S(z,\tau)$ & $s$ & $[z^s]S(z,\tau)$\\
 \end{table}
 
 \paragraph{Finite distance proof.}
-For $n/16$ independent blocks, the dimension-weighted source moment at
-support $s$ is $[z^s]S(z,\tau)^{n/16}$. The projective-pair and
-joint-renewal bounds of Appendices~\ref{app:fresh-pairs}
-and~\ref{app:joint-renewal} are uniform in the source forms and their
-successive quotients. They therefore apply with this source polynomial;
-their scan inequalities and finite sampling corrections are unchanged.
+By the direct sum of the block spaces,
+$F_s(\tau)=[z^s]S(z,\tau)^{n/16}$. The scan estimates of
+Appendices~\ref{app:fresh-pairs} and~\ref{app:complete-runs}
+are uniform in the incoming forms and their successive quotients.
+They therefore require no change. At forbidden weight $e=263402$,
+substitute this $F_s$ in~\eqref{eq:hyper-sparse} with $\tau=g=1$.
+The sparse contribution is below $2^{-26.94}$. The dense cover has
+40 projective-pair and 130 complete-run rectangles. Their total
+contribution is below $2^{-87.52}$. The verifier adds the rational
+bounds before rounding the exponent and obtains a total below
+$2^{-26.94}$ (Appendix~\ref{app:reproduction}).
+This proves Theorem~\ref{thm:subset-sum-gv}.
 
-These two bounds alone prove that $E$ has distance at least $239076$
-($>11.4\%$ of $n$), except with probability less than $2^{-24.26}$.
-Take forbidden weight $e=239075$. The sparse bound of
-Appendix~\ref{app:all-one}, with source counts from $S(z,1)^{n/16}$,
-covers $1\le s\le31$. The remaining domain is
-$32\le s\le4e$ and $\lceil s/2\rceil\le h\le2e$. It is partitioned
-recursively into rectangles, and each cell is a leaf: 62 leaves use
-the projective-pair bound and 61 use the joint-renewal bound. The
-verifier recomputes the local catalog, checks every partition and
-vertex bound, and checks each joint-renewal inequality over the entire
-pool simplex. Adding all sparse and dense terms with upward rounding
-gives a failure probability with base-two logarithm at most
-$-24.265906406170$.
+For comparison, the earlier certificate at $e=239075$ uses the
+elementary sparse bound~\eqref{eq:all-one-sparse} and 62
+projective-pair and 61 joint-renewal rectangles. It gives distance
+above $11.4\%$ with failure below $2^{-24.26}$. Both the target
+and the sparse estimate change in the proof above.
+Appendix~\ref{app:reproduction} identifies the two sets of witnesses.
 
-For the stronger forbidden weight $e=263402$ of
-Theorem~\ref{thm:subset-sum-gv}, use the complete-run bound
-of Appendix~\ref{app:complete-runs} with the same catalog $S$.
-The sparse support count again covers $1\le s\le31$. The dense cover
-has 65 projective-pair leaves and 131 complete-run leaves, covering
-every remaining feasible profile. The total failure probability has
-base-two logarithm at most $-22.051928329751$, which proves the theorem.
-The verifier reconstructs the exact local catalog. Both certificates
-and their verifiers are listed in Appendix~\ref{app:reproduction}.
-
-The subset-sum encoder thus has a larger proved distance and fewer
-additions than the Newton encoder of Appendix~\ref{app:complete-runs},
-whose distance exceeds $11.7\%$ of $n$ with failure probability below
-$2^{-49.64}$, but a smaller failure margin. We did not time this variant.
+The smallest nonzero local support has size five here and nine for
+the Newton block. At size nine, however, this block admits only
+$772+511$ supports, versus $\binom{16}{9}=11440$ for Newton. The
+catalog also records dimension, so the comparison depends on the
+rank weight $\tau$. The resulting global bounds trade a higher
+certified distance and fewer additions for a larger setup-failure
+bound.

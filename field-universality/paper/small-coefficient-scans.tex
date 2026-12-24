@@ -8,9 +8,11 @@ Newton precode $B_8$ of Section~\ref{sec:width-coefficient} supersedes
 this family: with $q=4$ it already proves $18.625\%$
 (Table~\ref{tab:width-one-small}), and at each common alphabet size
 $q\in\{32,64,128,256\}$ its proved distance is more than twice as large.
-For $q\in\{64,128,256\}$, separate timing runs on the same machine
-measured the Newton encoder about one millisecond slower
-(Tables~\ref{tab:width-one-small} and~\ref{tab:small-timing}).
+We retain the earlier four-input implementation measurements in
+Table~\ref{tab:small-timing} to show the effect of changing $q$ within
+that implementation. The processor and arithmetic kernels differ
+from those of Section~\ref{sec:matched-timings}, so these times cannot
+be compared directly across the two precodes.
 
 The encoder retains the two-scan architecture of BAA~\cite{baa26}.
 Its random coefficients multiply the running scan states. The analysis
@@ -201,10 +203,11 @@ encodes, with GCC 15.2 at \texttt{-O3 -march=native}; setup is not timed.
 Stage medians need not sum to the median total. All seven totals lie
 within $0.5\%$ of the $q=40$ total, and process medians range from
 16.855 to 17.075 ms for $q=40$ and from 16.866 to 17.056 ms for
-$q=2048$. The larger alphabets therefore show no measurable runtime
-penalty.
+$q=2048$. The spread of the reported medians is small compared with
+the observed process ranges. The original measurement archive is separate
+from the new comparison in Section~\ref{sec:matched-timings}.
 
-The optimized implementation uses native small-integer multiplication;
+This earlier implementation uses native small-integer multiplication;
 it evaluates exactly the same field map as the addition circuit. The
 measured code is therefore distinct from a strict addition-only
 implementation, although both have the same distance theorem. Retained

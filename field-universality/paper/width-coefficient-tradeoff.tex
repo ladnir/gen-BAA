@@ -10,20 +10,27 @@ compare the resulting distance bounds and encoding costs.
 \subsection{A common family}
 
 Fix $p=2^{128}-159$, $k=2^{20}$, and $n=2k$. Unless stated otherwise,
-the precode in this section is the Newton precode
+the local code in this section is the Newton precode
 \begin{equation}\label{eq:extended-newton-eight}
  f_x(t)=\sum_{j=0}^{7}\binom tj x_j,\qquad
  B_8(x)=(f_x(0),\ldots,f_x(14),x_7).
 \end{equation}
-Apply $B_8$ independently to each block of eight message symbols. This
-gives a length-$n$ vector. The code $B_8$ is $[16,8,9]$ MDS: if $x_7\ne0$,
+Write $\mathcal B=I_{n/16}\otimes B_8$ for its block diagonal
+extension to all $k$ message symbols. The code $B_8$ is $[16,8,9]$ MDS: if $x_7\ne0$,
 at most seven finite evaluations vanish; if $x_7=0$, the polynomial
 has degree at most six. In either case a nonzero block has weight at
 least nine. Its first eight evaluations also establish injectivity.
-Finite differences evaluate the map with 77 additions per block,
-including only updates that can reach a remaining output. Thus this
-precode has an addition-only circuit even though its matrix contains
-binomial coefficients larger than one.
+To see the cost, let $\Delta f(t)=f(t+1)-f(t)$. Pascal's identity
+gives $\Delta^j f_x(0)=x_j$. Initialize $d_j=x_j$ and emit $d_0$.
+For $t=0,\ldots,13$, update
+\[
+ d_j\gets d_j+d_{j+1}\qquad
+ (j=0,\ldots,\min(6,13-t))\quad\text{in increasing order},
+\]
+then emit $d_0$. Increasing order uses the old value of $d_{j+1}$.
+The omitted differences cannot reach another output by time 14.
+Finally emit $x_7$. This takes $14+13+\cdots+8=77$ additions per
+block, even though the matrix contains coefficients larger than one.
 
 For $1\le w<n$, a width-$w$ scan $A_{w,a}$ maps $u$ to $c$ by
 \begin{equation}\label{eq:width-scan}
@@ -40,13 +47,13 @@ $q=1$ computes prefix sums. We call it a
 permutation matrices $P_1,\ldots,P_L$, independently of all coefficients.
 With column-vector notation, the encoder is
 \begin{equation}\label{eq:width-family}
- E=A_{w,a_L}P_L\cdots A_{w,a_1}P_1 B_8.
+ E=A_{w,a_L}P_L\cdots A_{w,a_1}P_1 \mathcal B.
 \end{equation}
 Every scan is invertible. The encoder therefore has dimension $k$ for
 every setup, and every vector after the precode has length $n$.
 The output is the complete vector produced by the $L$th scan; no
-further unpermuted scan follows it. Every timed configuration in this
-section has this form.
+further unpermuted scan follows it. The scaled control in Section~\ref{sec:matched-timings}
+uses input scalings instead of feedback multipliers.
 
 The comparison grid fixes $L=2$ and uses widths $w\in\{1,2,4,8\}$.
 The \emph{all-one encoder} is the case $L=2$, $w=1$, $q=1$: the Newton
@@ -95,10 +102,12 @@ only the permutations. Table~\ref{tab:width-one-small} gives the achieved
 finite guarantees.
 
 \begin{theorem}\label{thm:width-one-small}
-For each row of Table~\ref{tab:width-one-small}, the encoder
-in~\eqref{eq:width-family} with $L=2$, $w=1$, and the listed $q$ has
-minimum distance at least the listed integer, except with probability
-less than the listed setup-failure bound.
+Fix $k=2^{20}$, $n=2k$ and $p=2^{128}-159$. For each row of
+Table~\ref{tab:width-one-small}, apply two independently permuted
+width-one scans to the Newton blocks $B_8$ over $\F_p$. Sample the
+feedback coefficients independently as in~\eqref{eq:width-family}
+with the listed $q$. The minimum distance is at least the listed
+integer except with probability below the listed failure bound.
 \end{theorem}
 
 Section~\ref{sec:distance-proof} gives the common argument, and its
@@ -110,9 +119,12 @@ each row.
 \caption{Proved width-one guarantees for the Newton precode $B_8$ and
 two permutations. Failure exponents are truncated toward zero, so the
 stated bounds are conservative. Times are measured as described in
-Section~\ref{sec:matched-timings}. These are achieved points, not
-optimal frontiers.}
+Section~\ref{sec:matched-timings}. The last two columns give the
+median and range of six process medians. At $q\ge2$ each row uses
+native multiplication.}
 \label{tab:width-one-small}
+\small
+\setlength{\tabcolsep}{3.5pt}
 \input{width-one-results-table}
 \end{table}
 
@@ -126,12 +138,12 @@ refinement for plain accumulators used in the all-one row.
 
 A different precode gives a complementary addition-only point.
 The systematic subset-sum precode $B_{\rm sub}$ of
-Appendix~\ref{app:subset-sum-gv} has a binary matrix and uses 21
+Appendix~\ref{app:subset-sum-gv} has a binary matrix and uses 19
 additions per eight inputs. With the same two plain accumulators it
-gives distance above $12.56\%$, failure below $2^{-22.05}$, and
-$3.3125n-2$ additions (Theorem~\ref{thm:subset-sum-gv}). Its smaller
-failure margin and different precode prevent a direct comparison within
-the table. We did not time this variant.
+gives distance above $12.56\%$, failure below $2^{-26.94}$, and
+$3.1875n-2$ additions (Theorem~\ref{thm:subset-sum-gv}). We time the two plain encoders together in
+Section~\ref{sec:matched-timings}. Their local maps and failure
+bounds differ.
 
 Each width-one scan has $n-1$ feedback terms $a_{i,1}c_{i-1}$, so every
 row of Table~\ref{tab:width-one-small} has $2n-2$ feedback terms.
@@ -153,22 +165,33 @@ expected addition count
  4.8125n+2(n-1)\left(1+\frac1q\sum_{a=1}^q
  [\lfloor\log_2a\rfloor+\operatorname{popcount}(a)-1]\right).
 \]
-Two length-$n$ field buffers occupy 64 MiB. A 32-bit word stores a
-21-bit permutation index and each listed coefficient-minus-one, giving
-16 MiB for the two metadata arrays. This 80 MiB model excludes separately
-retained input. The measured implementation also retains the 16 MiB
-input, giving 96.008 MiB including padded metadata.
+
+More generally, the two width-$w$ scans in~\eqref{eq:width-scan}
+contain
+\[
+ T_w=2\sum_{i=0}^{n-1}\min(i,w)=2wn-w(w+1)
+\]
+feedback terms. A direct circuit with Newton blocks takes $77n/16+T_w$
+additions and at most $T_w$ small products. For comparison, full
+input scalings with the same blocks take $77n/16+2(n-1)$ additions
+and $2n$ multiplications by arbitrary field elements. Packed separately,
+the $2n$ full-width scalings occupy 64~MiB, whereas $2(n-1)$ six-bit coefficients need
+just under 3~MiB. These counts exclude the permutations. The timed
+kernels use the storage layouts below and process a fixed number
+of slots per step, including the initial zero states.
 
 \subsection{Proved distance and measured encoding time}\label{sec:matched-timings}
 
-The same precode and two-permutation family also gives the width-two
+The same precode and two-permutation family also give the width-two
 and width-four points in Table~\ref{tab:wide-measured}.
 
 \begin{theorem}\label{thm:wider-guarantees}
-For each row of Table~\ref{tab:wide-measured}, the encoder
-in~\eqref{eq:width-family} with $L=2$ and the listed $w$ and $q$ has
-minimum distance at least the listed integer, except with probability
-less than the listed setup-failure bound.
+Fix $k=2^{20}$, $n=2k$ and $p=2^{128}-159$. For each row of
+Table~\ref{tab:wide-measured}, apply two independently permuted
+width-$w$ scans to the Newton blocks $B_8$ over $\F_p$. Sample the
+feedback coefficients independently as in~\eqref{eq:width-family}
+with the listed $q$. The minimum distance is at least the listed
+integer except with probability below the listed failure bound.
 \end{theorem}
 
 Appendix~\ref{app:wide-mask} proves both rows. It extends the
@@ -185,42 +208,151 @@ truncated toward zero, so the stated bounds are conservative.}
 \input{wider-results-table}
 \end{table}
 
-All eleven configurations were timed on one core of an AMD Ryzen 9
-7950X. GCC 15.2.0 used \texttt{-O3 -march=native -DNDEBUG} and C++20.
-Each configuration used six setup seeds, two warmups, and 31 timed
-encodings per seed. The tables report the median over seeds of the
-per-seed median time. These are warm encoding latencies for $k$ field
-elements to $2k$ field elements. Setup uses reproducible pseudorandom
-streams; the distance theorems concern the specified ideal sampling
-distribution. Further measurement details are in
-Appendix~\ref{app:reproduction}.
+\paragraph{A matched scaled control.}
+We implemented both the precode and scans over $\F_p$. The control
+applies two layers of independent nonzero full-field input scalings
+and prefix sums to the same Newton precode. The chosen-block
+proof~\cite[Theorem~7.1]{chosenbaa26} uses the local MDS shortening
+dimensions. These are unchanged for the extended Reed--Solomon
+block~\eqref{eq:extended-newton-eight}. In particular, the evaluation
+at infinity is the leading coefficient up to the nonzero factor $7!$.
+The control therefore isolates the change in the scans, including the
+cost of reading the scalings. Prior transposed or binary-extension-field
+measurements would change the map or the arithmetic.
 
-The Newton precode is evaluated by batched finite differences. Each
-scan fuses permuted reads, arithmetic, and sequential writes, with
-sixteen gathered inputs per group and prefetching ahead. At $q=1$, both
-scans use a branchless field-addition kernel. For $q\ge2$, each scan
-step also multiplies by a small integer coefficient and reduces. This
-raises the width-one time from $12.171$ ms at $q=1$ to $17.911$ ms at
-$q=2$. For $2\le q\le256$ the arithmetic sequence changes little, and
-the times stay between $17.876$ ms and $17.982$ ms.
-
-In the all-one encoder, the median phase times are $2.289$ ms for the
-precode and $4.916$ ms and $4.968$ ms for the two scans.
-Widths two and four take $22.994$ ms and $32.342$ ms and retain
-$112.016$ MiB and $144.031$ MiB of encoding payload.
+\paragraph{Protocol.}
+We used one thread on an Intel Core i9-14900HX under WSL2 and GCC
+13.3.0 with C++20 and \texttt{-O3 -march=native -DNDEBUG}. We timed
+14 implementations. Each of six seeds fixes the same input and
+permutations across implementations. Each process checks a full
+reference encoding, performs two warmups and times 31 encodings
+from $k$ to $2k$ field elements. We report the median of the six
+within-process medians. The timer includes the local map, both
+permuted reads, scan arithmetic and output writes. It excludes setup,
+allocation and reference checks. The benchmark uses pseudorandom
+fixtures. The theorems assume ideal uniform sampling. See
+Appendix~\ref{app:reproduction} for validation, run order and platform
+details.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{measured-tradeoff.pdf}
-\caption{Proved finite distance guarantees versus measured encoding
-time. All eleven points use the Newton precode and the same machine,
-compiler and seeds, with at least forty bits of setup-failure margin.
-Margins need not be equal. Whiskers show the range of the six per-seed
-medians. Only some coefficients are labeled;
-Table~\ref{tab:width-one-small} lists every width-one point.
-Connecting lines assert neither interpolation guarantees nor optimality.}
+\input{bench/comparison}
+\caption{Forward encoding over $\F_p$ at $k=2^{20}$ and rate $1/2$.
+Points give the median latency and bars span the six process medians.
+Distances are finite lower bounds. The $q=64$ row reaches the scaled
+target with a weaker failure guarantee. Width four exceeds the
+width-one ceiling at a higher measured latency.}
 \label{fig:distance-time}
 \end{figure}
+
+\paragraph{Results.}
+Figure~\ref{fig:distance-time} compares the two plain encoders,
+selected feedback widths and the scaled control. With $q=64$,
+the ratio of median times is $30.653/43.684\approx0.702$.
+For individual seeds the paired ratio ranges from $0.642$ to $0.836$.
+All eight native width-one multiplication cases have medians between
+$30.653$ and $32.365$~ms. The spread across seeds is comparable to or
+larger than the differences between these medians. For $q=2$ we
+also implemented doubling by masked addition. Its median is
+$28.813$~ms, below the native kernel's $31.877$~ms on aggregate
+and with the same ordering on all six seeds.
+Table~\ref{tab:width-one-small} uses native multiplication throughout
+$q\ge2$ to isolate the effect of changing $q$.
+
+The subset-sum circuit uses fewer than half the additions of the
+plain Newton circuit. The end-to-end medians are much closer,
+$26.129$ and $27.827$~ms, and one seed reverses their ordering.
+Both still read two permuted arrays of 128-bit elements. Width four
+takes $45.995$~ms against $43.684$~ms for the scaled control.
+Its paired ratios range from $1.020$ to $1.209$. These measurements
+include the memory costs of our implementations. They give no
+machine-independent ordering of the underlying codes.
+
+\paragraph{Memory.}
+Two length-$n$ buffers and the retained input occupy 80~MiB.
+Each pass stores one 32-bit index per position. At width one we
+pack the coefficient minus one alongside its 21-bit index for
+$q\le256$. The wider kernels add a 16-bit word per feedback slot.
+The scaled control stores one field element per index. Total encoding
+payloads are 96~MiB for the plain and small-coefficient width-one
+kernels, 112~MiB for width two, 128~MiB for width four and 160~MiB
+for full scalings. These figures exclude validation and setup
+temporaries.
+
+\subsection{Transposed encoding for compression}\label{sec:transpose}
+
+In the column convention of~\eqref{eq:width-family}, the compression
+map used in the PCG motivation is
+\[
+ E^{\mathsf T}z=\mathcal B^{\mathsf T}P_1^{\mathsf T}
+ A_{w,a_1}^{\mathsf T}P_2^{\mathsf T}A_{w,a_2}^{\mathsf T}z,
+ \qquad z\in\F_p^n.
+\]
+For a single scan the transpose maps $v$ to $r$ by the backward recurrence
+\[
+ r_i=v_i+\sum_{j=1}^{\min(w,n-1-i)}a_{i+j,j}r_{i+j},
+       \qquad i=n-1,\ldots,0.
+\]
+Indeed, if $C$ is the strictly lower triangular matrix of feedback
+coefficients, then $A_{w,a}=(I-C)^{-1}$ and
+$(I-C^{\mathsf T})r=v$. The coefficient on $r_{i+j}$ comes from
+the later row $i+j$. For plain accumulators this is a suffix sum.
+For the scaled control the transpose forms the suffix sums first
+and then applies the original input scalings.
+
+\paragraph{Arithmetic.}
+Transposing a local circuit with eight active inputs, sixteen outputs
+and $a$ active binary additions takes $a+8$ additions. To see the count, remove
+unused gates and reverse the wires, adding all contributions at each
+original input or gate. There are $2a+16$ incoming contributions,
+counting the output wires. Each of the $a+8$ nodes can take its first
+contribution by copying. This leaves $a+8$ additions. Thus Newton
+takes 85 additions per transposed block, and subset sum takes 27.
+In the latter case the binary incidence matrix $H$ is symmetric,
+so the transposed block computes $(u,v)\mapsto u+Hv$.
+Including both suffix sums gives $7.3125n-2$ and $3.6875n-2$
+additions, respectively. Transposing the scans preserves the
+number of coefficient products.
+
+\begin{table}[t]
+\centering
+\caption{Compression $E^{\mathsf T}\colon\F_p^{2^{21}}\to\F_p^{2^{20}}$
+on one Intel Core i9-14900HX thread. Times give the median and range
+of six process medians. The last column divides the median by that
+of the scaled control in this experiment.}
+\label{tab:transpose}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Encoder & Median (ms) & Range (ms) & Ratio\\
+\midrule
+Full-field input scalings & 51.636 & 48.718--55.746 & 1.000\\
+$w=1,\ q=64$ & 32.602 & 30.456--34.545 & 0.631\\
+Newton, plain & 24.788 & 24.488--28.003 & 0.480\\
+Subset sum, plain & 26.042 & 23.920--27.291 & 0.504\\
+$w=2,\ q=2048$ & 35.815 & 34.184--38.263 & 0.694\\
+$w=4,\ q=65536$ & 46.919 & 44.924--48.185 & 0.909\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Measurements.}
+We timed the six configurations of Figure~\ref{fig:distance-time} in
+a separate experiment with the same six setups per configuration. The first reverse
+scan reads contiguous input. The next scan and the local transpose
+each gather through an inverse permutation. We prepare the inverse
+indices and shifted tap arrays at setup. Each process checks every
+output symbol against an independent reference and verifies
+$\langle Ex,z\rangle=\langle x,E^{\mathsf T}z\rangle$ before timing.
+
+At $q=64$ the median compression time is $36.9\%$ lower than for
+full scaling (Table~\ref{tab:transpose}). The six paired ratios lie
+between $0.607$ and $0.670$. Width four takes less time than the
+scaled control on all six seeds here, reversing the ordering in
+forward encoding. The two plain circuits exchange order across
+seeds. The direction of multiplication therefore matters for a
+practical comparison. Neither experiment includes noise sampling
+or any other protocol step.
 
 \subsection{The width and coefficient grid}
 
@@ -238,7 +370,7 @@ sparse supports and finite prefactors. They are neither complete distance
 certificates nor upper bounds on the actual code distance. The grid also
 omits the projective pairs with small coefficients of
 Appendix~\ref{app:small-q-pairs}, which the certified width-one rows with
-$q\ge2$ may use on each part of their cover. This is why the certified
+$2\le q\le16$ may use on each part of their cover. This is why the certified
 value $26.425\%$ at $q=16$ can exceed the grid estimate $26.382\%$.
 
 \begin{table}[t]
@@ -330,7 +462,7 @@ $d_{\min}\le832265$ for every choice of permutations and coefficients.
 This includes scaled chosen-block BAA with a $[16,8,9]$ Reed--Solomon
 block. For $B_8$ followed by two random width-four scans as
 in~\eqref{eq:width-family} with $q=2^{16}$, $d_{\min}\ge901503$
-except with probability below $2^{-61.76}$.
+except with probability below $2^{-86.19}$.
 \end{corollary}
 
 \begin{proof}

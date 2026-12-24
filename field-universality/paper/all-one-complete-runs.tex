@@ -65,9 +65,8 @@ distribution $\mu$, the complete-run series is
        +t\sum_{j\ge1}\Pr[T>j,\ S_j\notin\mathcal U]\omega^j.
 \]
 The event $T>j$ excludes the zero vector in the second term and every
-earlier free return. This is a bound on a weighted branch count, not
-the probability of one event: a walk may allow rank-gaining endpoints
-at several lengths. Distinct-label sampling is restored below.
+earlier free return. This expression bounds a weighted branch count.
+A walk may allow rank-gaining endpoints at several lengths. Distinct-label sampling is restored below.
 
 Assume $0<\omega<1$ and $\omega\le c\le1$, where $c=t/(1-\omega)$.
 For a one-dimensional subspace $\ell$ with $\mu(\ell)>0$,
@@ -134,7 +133,9 @@ For $j>J$, work directly without replacement. Free and rank-gaining
 endpoints are disjoint and have total rank-weighted probability at most
 one. Their geometric tail is at most $\omega^{J+1}/(1-\omega)$.
 
-The finite certificate requires $\omega\le1/2$ and $p\ge256$, so the
+For each scan the certificate checks $0<y\le1$,
+$\omega\le t/(1-\omega)\le1$ and $0<\omega\le1/2$.
+Since $p\ge256$, the
 finite-field term in~\eqref{eq:complete-line-envelope} is at most $2^{-255}$.
 With slack $\epsilon=10^{-6}$, it suffices to check
 \begin{equation}\label{eq:complete-run-witness}
@@ -192,14 +193,14 @@ For the Newton precode, retain $Q_8(z,\tau)$
 from~\eqref{eq:newton-source-polynomial}. At forbidden weight
 $e=245366$ (so the distance is at least $e+1$), the hypergeometric
 bound~\eqref{eq:hyper-sparse} covers all $s<32$. This sparse
-contribution has base-two logarithm at most $-49.647382836382$.
+contribution has base-two logarithm below $-49.647382$.
 The dense domain is partitioned recursively into rectangles; each cell
-is a leaf. There are 180 nonempty leaves: 44 use the projective-pair
-bound, three use the joint-renewal bound, and 133 use the complete-run
-bound. Every integer profile with $32\le s\le\min(n,4e)$ and
+is a leaf. Of 111 nonempty leaves, 38 use the projective-pair
+bound and 73 use the complete-run bound. The dense sum is below
+$2^{-94.98}$. Every integer profile with $32\le s\le\min(n,4e)$ and
 $\lceil s/2\rceil\le h\le\min(n,2e)$ is covered. The total failure
-probability has base-two logarithm at most $-49.647365460353$. Thus the
-unchanged addition-only Newton encoder has distance at least $245367$
+probability is therefore below $2^{-49.64738}$. Thus the
+addition-only Newton encoder has distance at least $245367$
 ($>11.7\%$ of $n$) with failure probability below $2^{-49.64}$.
 The certificate and its verifier are listed in
 Appendix~\ref{app:reproduction}.

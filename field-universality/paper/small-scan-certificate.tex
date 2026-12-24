@@ -1,7 +1,8 @@
 \section{Finite certificate for the four-input precode}
 \label{app:small-certificate}
 
-We evaluate~\eqref{eq:small-union} using rational inequalities. All
+We evaluate~\eqref{eq:small-union} using rational inequalities and
+outward bounds on logarithms. All
 notation refers to Appendix~\ref{sec:small-scans}, and binomial coefficients
 outside their usual range are zero. Throughout, $\rho=e/(n-e)$.
 
@@ -31,8 +32,12 @@ For the first inequality, the closed-run binomial comparison is
  =\binom hc\frac{\binom e{h-c}}{\binom{n-c}{h-c}}
  \le\binom hc \rho^{h-c},
 \]
-and the open case has the same bound with $c$ closed runs. The remaining
-coefficient in each case is at most $\binom{h-c}{c}$. For the second
+and the open case has the same bound with $c$ closed runs. In detail,
+the products of the two binomial coefficients inside the brackets
+reduce to $\binom{j-1}{h-c-1}$ times $\binom{h-c-1}{c-1}$ and
+$\binom{h-c-1}{c}$, respectively. Summing the common factor over
+$1\le j\le e$ gives $\binom e{h-c}$. Bounding each remaining
+coefficient by $\binom{h-c}{c}$ gives the factor two. For the second
 inequality, $h!/(c!^2(h-2c)!)=\binom hc\binom{h-c}{c}$, so the sum is
 the constant coefficient in $u$ of the Laurent polynomial
 $\bigl(\rho+\sqrt{g\rho}\,(u+u^{-1})\bigr)^h$. All its coefficients are
@@ -52,8 +57,15 @@ $0<y\le t$. Set
 \]
 The transfer matrix in~\eqref{eq:small-transfer} maps $[1,v]^T$ to a
 vector bounded coordinatewise by $\lambda[1,v]^T$. Its generating
-function is consequently at most $C\lambda^n$. Combining coefficient
-bounds with~\eqref{eq:small-tail}, the contribution of a source weight
+function is consequently at most $C\lambda^n$. Since $h\le2e$,
+we have $t^h\le y^h(t/y)^{2e}$. Thus the first-scan generating
+function enters once, with
+\[
+ \sum_{h=1}^{2e} A_g(s,h)t^h
+ \le (t/y)^{2e}x^{-s}C\lambda^n.
+\]
+Combining this with~\eqref{eq:small-tail} and
+$[z^s]Q(z,\tau)^L\le z^{-s}Q(z,\tau)^L$, the contribution of a source weight
 $s$ to~\eqref{eq:small-union} is at most
 \begin{equation}\label{eq:small-endpoint}
  \frac{2(n+1)C}{\tau} Q(z,\tau)^L\lambda^n
@@ -78,12 +90,22 @@ put $b_g=t/(1-t)$ and define
  \binom n{j-1}\binom{s-j}{j-1}g^{j-1}b_g^{s-j+1}.
 \end{aligned}
 \end{equation}
-An open final run ends with no return, which explains the factor
-$g^{j-1}$ in the second sum. To obtain the bound, extend each nonzero
-run to any positive length. For $j$ closed runs the generating function
-is $g^j x^{2j}[t/(1-t(1+x))]^j$. An open final run has one fewer input
-boundary and one fewer return. Thus $M_s(t;g)$ bounds
-$\sum_h A_g(s,h)t^h$. The entire sparse contribution is at most
+For $j$ closed runs, the choices of zero gaps at output weight $h$
+number $\binom{n-h}{j}\le\binom nj$. For one such run the entering
+and returning inputs are active. Its first nonzero output has weight
+marker $t$, and each further nonzero output contributes $t(1+x)$
+because its input can be inactive or active. Extending the run to any
+positive length gives $gx^2t/(1-t(1+x))$. With an open final run
+there are only $j-1$ returns and the last run contributes
+$xt/(1-t(1+x))$. Extracting the coefficient of $x^s$ gives the two
+sums in~\eqref{eq:small-sparse-moment}, which together bound
+$\sum_h A_g(s,h)t^h$. Grouping the terms by the number $c$ of closed
+runs and applying Pascal's identity gives the form used by the checker,
+\[
+ M_s(t;g)=\sum_{c=0}^{\lfloor s/2\rfloor}
+        \binom nc\binom{s-c}{c}g^c b_g^{s-c}.
+\]
+The entire sparse contribution is at most
 \begin{equation}\label{eq:small-sparse-weighted}
  P_{\rm sparse}:=\frac2\tau\sum_{s=1}^{128}
  \frac{[z^s]Q(z,\tau)^L}{\binom ns}M_s(t;g).
@@ -93,36 +115,39 @@ ignores coefficient randomness. The value of $\tau$ is a proof parameter
 and does not change the encoder coefficients.
 
 \paragraph{Certified values.}
-For the row $(q,e)=(32,209715)$, the unweighted sparse bound and
-114 bulk intervals give failure below $2^{-24.85}$. For the implemented
-alphabets, the weighted sparse bound with $\tau=\tau_{\rm sparse}$ gives
-the following values. Bulk intervals use their own witnesses
-in~\eqref{eq:small-endpoint}.
+The following table gives the sparse rank parameter, bulk interval
+count and combined bound for each target. The two $q=2048$ rows use
+different forbidden weights. At $q=32$ the sparse calculation ignores
+coefficient randomness. Each bulk interval has its own rational tuple
+$(\tau,z,x,y,v)$ for~\eqref{eq:small-endpoint}.
 \[
 \begin{array}{r@{\quad}r@{\quad}r@{\quad}r@{\quad}r}
 q&e&\tau_{\rm sparse}&\text{intervals}&\log_2\Pr[d\le e]\text{ bound}\\\hline
-40&230896&160&115&-44.11\\
-64&251658&256&116&-45.65\\
-128&277872&512&119&-47.87\\
-256&288358&1024&118&-50.24\\
-512&298844&2048&126&-52.46\\
-1024&301989&4096&119&-54.72\\
-2048&304087&8192&119&-56.90
+32&209715&1&12&-24.85\\
+40&230896&160&14&-44.11\\
+64&251658&256&14&-45.65\\
+128&277872&512&18&-47.87\\
+256&288358&1024&16&-50.24\\
+512&298844&2048&27&-52.46\\
+1024&301989&4096&17&-54.72\\
+2048&304087&8192&16&-56.90\\
+2048&230896&8192&11&-58.45
 \end{array}
 \]
-Each bulk interval contributes less than $2^{-80}$, and the intervals
-together cover every integer from 129 through $4e$. These certificates
-prove Theorem~\ref{thm:small-scans}. The configuration with the largest
-certified distance in this four-input family uses $e=304087$, so its
-bulk cover ends at 1216348. Exact sparse evaluation and outward
-logarithm bounds give
+The checker reconstructs $t$ by rounding $2\sqrt{g\rho}$ upward
+to the next multiple of $10^{-20}$ and adding $\rho$. It caps the
+proposed $y$ at $t$ and computes $\lambda$ and $C$ from the resulting
+tuple. It verifies that the intervals partition $[129,4e]$ over the
+integers and that both endpoint bounds, multiplied by the interval
+size, are below $2^{-80}$. It encloses each integer logarithm between
+the neighboring representable values of a correctly rounded
+40-digit decimal logarithm and combines these bounds rationally.
+For example, at $q=2048$ and $e=304087$, the cover ends at
+$1216348$ and the final check gives
 \[
- \log_2(P_{\rm sparse}+119\cdot2^{-80})
- \le -56.907879669916.
+ P_{\rm sparse}+16\cdot 2^{-80}<2^{-56.90}.
 \]
-At $q=2048$ and $e=230896$, a separate cover of 115 intervals gives
-the upper logarithm $-58.451178036656$. Rational entropy bounds also
-verify
+The table proves Theorem~\ref{thm:small-scans}. The checker also verifies
 \[
  H_2(230897/2097152)>1/2,
 \]

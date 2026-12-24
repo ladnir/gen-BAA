@@ -5,7 +5,7 @@ permutations the bound below still charges for some dependent
 cancellations. We use the Newton precode $B_8$ and the
 prime $p=2^{128}-159$ of Appendix~\ref{app:all-one}. For the same
 encoder, the following refinement proves minimum distance at least
-$209716$ ($>10\%$), except with probability less than $2^{-47.91}$ over
+$209716$ ($>10\%$), except with probability less than $2^{-51.84}$ over
 the two independent uniform permutations. The bound holds simultaneously
 for all nonzero messages, including a message chosen after the
 permutations are revealed. Appendix~\ref{app:complete-runs} later
@@ -128,15 +128,11 @@ permutation independent and uniform, and the uniformity of the
 continuation bounds justifies applying the macro state to its
 intermediate forms.
 
-For $e=209715$, the sparse bound~\eqref{eq:all-one-sparse} of
-Appendix~\ref{app:all-one} bounds source weights 1 through 31 by a
-probability whose base-two logarithm is at most $-47.919090471278$.
-The dense range $32\le s\le4e$, $\lceil s/2\rceil\le h\le2e$ is
-partitioned into 121 leaves, as in Appendix~\ref{app:all-one}. Each
-leaf bounds $sh$ by the product of its rectangle's upper endpoints and
-uses the rational binomial and convex vertex bounds of that appendix.
-Exact rational evaluation, including all finite prefactors and
-upward-rounded leaf sums, gives total logarithmic upper bound
-$-47.919090461115$. The certificate and its verifier are listed in
-Appendix~\ref{app:reproduction}. This strengthens the proof without
-changing the encoder's $6.8125n-2$ field additions.
+For $e=209715$, use~\eqref{eq:hyper-sparse} on source weights 1
+through 31. The dense range $32\le s\le4e$,
+$\lceil s/2\rceil\le h\le2e$ is covered by 115 rectangles as in
+Appendix~\ref{app:all-one}. Bound $sh$ by the product of each
+rectangle's upper endpoints. The dense contribution is below
+$2^{-97.67}$. The total after adding the exact sparse bound is below
+$2^{-51.84}$ (Appendix~\ref{app:reproduction}). This strengthens the
+proof without changing the encoder's $6.8125n-2$ field additions.

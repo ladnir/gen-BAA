@@ -1,92 +1,105 @@
-\section{A hypergeometric support bound}\label{app:hyper-support}
+\section{A weighted hypergeometric bound for small source supports}
+\label{app:hyper-support}
 
-We first sharpen the sparse-source bound of Appendix~\ref{app:all-one}
-without using coefficient randomness. Consider a width-one scan with
-nonzero coefficients over any field, zero initial state, and unrestricted
-final state. At every position of a realized pair of input and output
-supports, the triple of previous-output, input, and current-output
-indicators lies in $\{000,011,101,110,111\}$. Let $A_n(h,u)$ count pairs
-of input and output supports of weights $h,u$ that satisfy this rule at
-every position. Some counted pairs may not be realizable; this only
-weakens the upper bound.
+The small-source calculation can retain the randomness of the feedback
+coefficients without following the quotient through every gap.
+We first fix a support path. The following improvement over the
+factor $1/q+(1-1/q)/\tau$ of Appendix~\ref{sec:small-scans} uses the
+requirement that every earlier nonzero coordinate remain possible.
+
+\begin{lemma}[Cost of a prescribed return]\label{lem:fixed-return}
+Fix the source support $S$, both permutations and compatible
+output supports for two width-one scans. If the path contains $c$ returns in all, then for
+every $\tau\ge1$ its probability of realization by a nonzero message
+over the remaining coefficient choices is at most
+\[
+ \tau^{D_S-1}g^c,\qquad g=\max\{1/q,1/\tau\}.
+\]
+\end{lemma}
+\begin{proof}
+Expose the coefficients in scan order and set the weight of a discarded
+path to zero. Just before a prescribed return, both the incoming and
+feedback forms must be nonzero in the current quotient. If independent,
+their sum with the fresh multiplier imposes a new equation for every
+coefficient. This costs $1/\tau$ in branch weight. If proportional, any
+nonzero result is a multiple of a required nonzero form, so imposing its
+vanishing kills the path. At most one of the $q$ coefficients gives an
+identically zero result, at cost one. Thus the conditional expected
+weight after the return is at most $g$ times the previous weight. At all
+other steps the weight cannot increase. Iterate over both scans, then
+apply~\eqref{eq:rank-event-domination} to this one path.
+\end{proof}
+
+Consider the support rule of one width-one scan. With zero initial state
+and arbitrary final state, the previous-output, input and current-output
+indicators must lie in $\{000,011,101,110,111\}$. Write $A_g(h,u)$ for
+the number of compatible support pairs of weights $h,u$, each weighted
+by $g$ per return, as in~\eqref{eq:small-transfer}.
 
 \begin{lemma}\label{lem:hyper-support}
-Let $0\le e<n$, $\delta=e/n$, and $1\le h\le n$. For every $L>1$
-such that $L(L-1)\ge1$, put $t=\delta L+(1-\delta)/(L-1)$. Then
+Let $0<g\le1$, $0\le e<n$, $\delta=e/n$ and $1\le h\le n$.
+For $L>1$ satisfying $L(L-1)\ge g$, put
+$t=\delta L+g(1-\delta)/(L-1)$. Then
 \[
- B_n(h,e):=\frac{1}{\binom nh}\sum_{u=0}^e A_n(h,u)\le t^h.
+ B_g(h,e):=\frac{1}{\binom nh}\sum_{u=0}^e A_g(h,u)\le t^h.
 \]
-In particular, for $0<\delta<1/5$ one may take
-$t=\delta+2\sqrt{\delta(1-\delta)}<1$.
 \end{lemma}
-
 \begin{proof}
-Decomposing the output support into $r$ nonzero runs gives
-\[
- A_n(h,u)=\sum_r\binom{u-1}{r-1}
- \left[\binom{n-u}{r}\binom{u-r}{h-2r}
-       +\binom{n-u}{r-1}\binom{u-r}{h-2r+1}\right].
-\]
-The terms distinguish final zero and nonzero states. Invalid binomial
-coefficients are zero. Let $J$ count elements at most $e$ in a uniform
-$h$-subset of $\{1,\ldots,n\}$. Counting its $(a+1)$st smallest element yields
+Let $J$ count elements at most $e$ in a uniform $h$-subset of
+$\{1,\ldots,n\}$. Counting its $(a+1)$st smallest element yields
 \[
  \sum_{u=1}^e\binom{u-1}{a}\binom{n-u}{h-a-1}
        =\binom nh\Pr[J\ge a+1].
 \]
-Using this identity in the run count gives the exact formula
-\begin{align*}
- B_n(h,e)={}&\sum_{r=1}^{\lfloor h/2\rfloor}
-      \binom{h-r-1}{r-1}\Pr[J\ge h-r]\\
- &+\sum_{r=1}^{\lceil h/2\rceil}
-      \binom{h-r}{r-1}\Pr[J\ge h-r+1].
-\end{align*}
-For $\zeta\ge1$, the hypergeometric moment satisfies
-$\E[\zeta^J]\le(1-\delta+\delta\zeta)^h$. Indeed, it is the average product
-of $h$ distinct entries of a list containing $e$ copies of $\zeta$ and
-$n-e$ copies of one. Pairwise averaging entries with their sum fixed
-cannot decrease their elementary symmetric polynomial: its dependence
-on the pair's product has a nonnegative coefficient. Iterating this
-averaging bounds the moment by the product for the constant list.
-Markov's inequality now gives
-$\Pr[J\ge j]\le(1-\delta+\delta\zeta)^h\zeta^{-j}$.
-
-Set $\zeta=L(L-1)$. The remaining polynomial after substituting these
-tails is
+For $c$ closed runs and no open run, combine the two binomials
+involving $u$ in Appendix~\ref{app:small-certificate} as
 \[
- \kappa_h(\zeta)=\sum_{r=1}^{\lfloor h/2\rfloor}\binom{h-r-1}{r-1}\zeta^r
-       +\sum_{r=1}^{\lceil h/2\rceil}\binom{h-r}{r-1}\zeta^{r-1}.
+ \binom{u-1}{c-1}\binom{u-c}{h-2c}
+ =\binom{u-1}{h-c-1}\binom{h-c-1}{c-1}.
 \]
-Pascal's identity gives $\kappa_h=\kappa_{h-1}+\zeta\kappa_{h-2}$, with
-$\kappa_0=\kappa_1=1$ as recurrence initial values. Since
-$L^2=L+\zeta$, induction gives $\kappa_h\le L^h$. Consequently
+An open final run instead gives the last factor $\binom{h-c-1}{c}$.
+Both terms have $c$ returns. Adding them by Pascal's identity gives
 \[
- B_n(h,e)\le\left(\frac{(1-\delta+\delta\zeta)L}{\zeta}\right)^h=t^h.
+ B_g(h,e)=\sum_{c=0}^{\lfloor h/2\rfloor}
+    \binom{h-c}{c}g^c\Pr[J\ge h-c].
 \]
-Minimizing over $L$ gives $L=1+\sqrt{(1-\delta)/\delta}$ and the
-stated special case.
+For $\zeta\ge1$, $\E[\zeta^J]\le(1-\delta+\delta\zeta)^h$.
+Indeed, the moment is the average product of $h$ distinct entries of a
+list containing $e$ copies of $\zeta$ and $n-e$ copies of one. Averaging
+two entries preserves their sum and increases their product, whose
+coefficient in the elementary symmetric polynomial is nonnegative.
+Repeatedly averaging a largest and a smallest entry gives the constant
+list in the limit. Apply Markov's inequality with $\zeta=L(L-1)/g$.
+The polynomial
+\[
+ K_h=\sum_c\binom{h-c}{c}(g\zeta)^c
+\]
+satisfies $K_0=K_1=1$ and $K_h=K_{h-1}+g\zeta K_{h-2}$. Thus
+$K_h\le L^h$, giving
+$B_g(h,e)\le((1-\delta+\delta\zeta)L/\zeta)^h=t^h$.
 \end{proof}
 
-For a fixed source support of size $s$, the first permutation gives
-each incoming support probability $1/\binom ns$. Union over its
-compatible intermediate supports, then apply the lemma to the independent
-second permutation. The result is
-\[
- \Pr[\text{a compatible final support has weight at most }e]
- \le\frac{\sum_h A_n(s,h)t^h}{\binom ns}.
-\]
-This union counts support patterns and already covers every field-valued
-message realizing them. It assumes no independence of those messages.
-With $u_s=[z^s]Q_8(z,1)^{n/16}$ and the moment $M_s(t)$ from
-Appendix~\ref{app:all-one}, the sparse-source contribution is at most
+For every row of Table~\ref{tab:replay} we take $\tau=q$ and $g=1/q$,
+including $q=1$ for both addition-only encoders. For a fixed source support,
+apply Lemma~\ref{lem:fixed-return} to each path \emph{before} summing
+over the two uniform placements. The path's weight then factors into
+the two support enumerators. Lemma~\ref{lem:hyper-support} bounds the
+normalized last-round tail. Summing the first-round weights against
+$t^h$ as in~\eqref{eq:small-sparse-moment} gives
 \begin{equation}\label{eq:hyper-sparse}
- \sum_{s=1}^{31}\frac{u_s M_s(t)}{\binom ns}.
+ \Pr[\text{failure from }1\le s<32]
+ \le\frac1{\tau}\sum_{s=1}^{31}
+          \frac{F_s(\tau)}{\binom ns}
+          \sum_{c=0}^{\lfloor s/2\rfloor}\binom nc\binom{s-c}c
+              g^c\left(\frac{t}{1-t}\right)^{s-c}.
 \end{equation}
-The sparse bound~\eqref{eq:all-one-sparse} carries a leading factor two;
-\eqref{eq:hyper-sparse} does not. The verifier uses rational $L$,
-checks $L(L-1)\ge1$, computes $t$ exactly, and checks $t<1$.
-The local support rule holds for arbitrary fixed nonzero scan
-coefficients, so this bound also applies to the sampled coefficients.
+The two terms in~\eqref{eq:small-sparse-moment} combine by Pascal's
+identity at fixed return count $c$. The verifier rounds the square
+root in $L=1+\sqrt{g(1-\delta)/\delta}$ down to twenty decimal places,
+then checks $L(L-1)\ge g$ and $t<1$ by exact arithmetic. At $g=1$ this
+removes the factor two in~\eqref{eq:all-one-sparse} and improves its
+geometric parameter. At $q>1$ it also charges for returns in both
+passes. No estimate depends on the number of messages per support.
 
 \section{Projective pairs with small coefficients}\label{app:small-q-pairs}
 
@@ -98,7 +111,7 @@ Here $C$ is the product of the intervening coefficients, and $a$ is the
 fresh coefficient at the second active input. Both labels are exposed
 after fixing the gap and its coefficients.
 
-Call a gap $g$ short if $q^{3(g+1)}+1<p$. For a short gap, the integer
+We may label a gap $g$ short whenever $q^{3(g+1)}+1<p$. For a short gap, the integer
 representing $Ca$ lies between one and $D=q^{g+1}$. In each
 one-dimensional subspace, form a graph on the nonzero forms, joining
 $u$ and $v$, not necessarily distinct, when $v=-cu$ or $u=-cv$ for
@@ -131,8 +144,11 @@ $\Psi_{1/q}$ otherwise. Independent forms can add one rank on a zero
 branch; proportional forms contribute only one of the two continuations.
 This establishes the bound before either label is revealed.
 
-For $q>1$, let $G$ be the largest short gap, that is, the largest
-integer $g\ge0$ satisfying $q^{3(g+1)}+1<p$, or $G=-1$ if none does.
+For $q>1$, choose a cutoff $G\ge-1$ and treat precisely the gaps
+$0\le g\le G$ as short, provided all satisfy the condition above.
+To reuse the same certificates over different fields, we choose
+$G+1=\lfloor45/(3\log_2 q)\rfloor$. The remaining gaps use the
+general estimate.
 Choose positive $x,y,V$, $\lambda>\max(1,y)$, and slack
 $0<\epsilon<1$. Define
 \begin{gather*}
@@ -164,12 +180,12 @@ Induction on the remaining labels bounds the scan by $sC\lambda^n$.
 The two-scan profile bound is therefore~\eqref{eq:width-one-profile}
 with an additional factor $sh$. All inequalities are rational.
 
-For $q=2$, use~\eqref{eq:hyper-sparse} for $s<32$. For $q\ge4$, use
-the coefficient-sensitive direct bound with exact $F_s(\tau)$ and the
-sixteen-step terminal factor in~\eqref{eq:scan-terminal-sixteen}.
-For $s\ge32$, the dense domain is partitioned recursively into
-rectangles, and each leaf uses either the direct or the projective-pair
-bound, uniformly over its profiles. The verifier checks complete coverage
-of $s\le2h$, $h\le2e$, and sums all contributions. Using different
-valid bounds on different leaves requires no independence assumption.
-These calculations give the $q\ge2$ rows of Table~\ref{tab:width-one-small}.
+For all $q\ge2$ the certificate uses~\eqref{eq:hyper-sparse} for
+$s<32$. For $32\le s\le\min(n,4e)$ and
+$\lceil s/2\rceil\le h\le\min(n,2e)$, each rectangle uses either the
+direct bound or the projective-pair bound. For $q\ge32$ all these
+rectangles use the direct bound. The verifier checks that
+the rectangles cover the full domain and adds their bounds as in
+Appendix~\ref{app:all-one}. This yields the $q\ge2$ rows of
+Table~\ref{tab:width-one-small}. Appendix~\ref{app:reproduction}
+gives the certificate sizes and separate sparse and dense bounds.

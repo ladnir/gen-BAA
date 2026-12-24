@@ -10,16 +10,18 @@ Tables~\ref{tab:width-one-small} and~\ref{tab:wide-measured}.
 
 \subsection{Branches and equation rank}
 
-For a message $x$, call $B_8x$ its source vector; the support and weight
-of $B_8x$ are its \emph{source support} and \emph{source weight}.
+For a message $x$, call $\mathcal Bx$ its source vector; the support and weight
+of $\mathcal Bx$ are its \emph{source support} and \emph{source weight}.
 Fix a source support $S\subseteq\{0,\ldots,n-1\}$ and define its
 shortened source space
 \[
- V_S=\{x\in\F_p^k:(B_8x)_i=0\text{ for }i\notin S\},
+ V_S=\{x\in\F_p^k:(\mathcal Bx)_i=0\text{ for }i\notin S\},
  \qquad D_S=\dim V_S.
 \]
 Require every source coordinate in $S$ to be nonzero on the candidate
-message. Discard $S$ if $D_S=0$. A \emph{branch} specifies which outputs
+message. Discard $S$ if $D_S=0$ or any required coordinate
+vanishes identically on $V_S$. In particular, discard a support
+meeting even one Newton block in one through eight positions. A \emph{branch} specifies which outputs
 are zero in each scan. Fix a forbidden final weight $e$; a branch is
 \emph{bad} if its final output has weight at most $e$.
 
@@ -86,9 +88,23 @@ For $q=1$ the only coefficient is one, so a dependent zero output is
 deterministic, the second alternative is $v_0$, and only the two
 permutations are random.
 
+Here is the induction behind this operator. With no positions left,
+the continuation is bounded by one, even if unused active labels
+make completion impossible. Given bounds for one fewer position,
+sum the possibilities of an inactive input and an active input,
+omitting impossible choices. For the latter average over the next
+label in the remaining uniform order. The displayed maximum holds
+for every such label, and the coefficient at this position is fresh.
+For independent forms both the zero and nonzero branches can survive
+for the \emph{same} coefficient, with different messages. This is
+why the first alternative adds their weights. The argument sums
+placements and averages orders. It does not charge a second probability
+for the location of the active input.
+
 Normalize $v_0=1$, set $\lambda=\max_i T_i(v)/v_i$, and
 $C=\max_i1/v_i$. Monotonicity and homogeneity imply
-$[T^n(\mathbf1)]_0\le C\lambda^n$. For sparse supports we instead use
+$[T^n(\mathbf1)]_0\le C\lambda^n$. For the sparse profiles of the wider scans, we use the following
+variant with the corresponding operator
 \begin{equation}\label{eq:scan-terminal-sixteen}
  [T^n(\mathbf1)]_0\le
  \lambda^{n-16}\max_i\frac{[T^{16}(\mathbf1)]_i}{v_i}.
@@ -105,7 +121,12 @@ For the Newton precode, put
 The coefficient $F_s(\tau)$ sums $\tau^{D_S}$ over source supports of
 size $s$. Indeed, a support of size $j\ge9$ within one block has
 shortening dimension $j-8$ by the MDS property, and there are
-$\binom{16}{j}$ such supports. The constant term represents a zero block.
+$\binom{16}{j}$ such supports. Constraining any one more coordinate
+lowers that dimension by one. Hence each remaining coordinate cuts out
+a proper hyperplane, and their union cannot cover the shortened space
+since $p>16$. Each counted local support is therefore exact. The
+constant term represents a zero block. Dimensions add on the direct
+sum of blocks, so the moments multiply.
 
 Fix the incoming forms of a scan, and suppose $\kappa$ of its input
 labels are active. Give a branch with output weight $h'$ and incremental
@@ -164,20 +185,26 @@ unconstrained input space would not justify the second application.
 \subsection{Finite evaluation and the plain-accumulator refinements}
 
 The inverse width-one scan gives $h\le\min(n,2e)$ and
-$s\le\min(n,2h)$. The \emph{direct bound} evaluates~\eqref{eq:width-one-profile}
-with the operator~\eqref{eq:width-one-quotient} on every such integer
-profile. For source weights below 32, it uses the exact coefficients
-$F_s(\tau)$ and either the terminal bound~\eqref{eq:scan-terminal-sixteen}
-or the hypergeometric support bound of Appendix~\ref{app:hyper-support}.
-The remaining weights use $F_s\le Q_8(z,\tau)^{n/16}/z^s$ and convex
-bounds on rectangles in the $(s,h)$ plane. These rectangles come from a
-recursive subdivision of the profile domain; each final rectangle is a
-\emph{leaf}. Each leaf is charged its bound times its number of integer
-profiles. The parameters for each leaf are chosen numerically, and every
-resulting inequality is checked in rational arithmetic with directed
-logarithm bounds. The check confirms that the leaves cover the domain and
-sums their upward-rounded contributions. The rows of
-Table~\ref{tab:width-one-small} also use the stronger bounds described next.
+$s\le\min(n,2h)$. For $s<32$, prescribe the entire support path
+before exposing coefficients. On a return, independent input and
+feedback forms cost $\tau^{-1}$ in rank weight, whereas proportional
+forms must cancel identically, with probability at most $1/q$.
+Thus the cost per prescribed return is at most
+$\max\{1/q,1/\tau\}$. A weighted hypergeometric tail then sums
+over all intermediate weights (Appendix~\ref{app:hyper-support}).
+Fixing one path suffices here because we sum over its alternatives
+explicitly.
+
+For $s\ge32$, use $F_s(\tau)\le Q_8(z,\tau)^{n/16}/z^s$ for $z>0$.
+For fixed markers the remaining dependence of the logarithm
+of~\eqref{eq:width-one-profile} on $(s,h)$ is affine apart from
+the two negative log binomials. Their successive differences are
+increasing. We can therefore cover many integer profiles with one
+choice of markers by checking the vertices of a clipped rectangle.
+Appendix~\ref{app:all-one} gives the precise convex bounds and
+the finite counting factors. Numerical optimization proposes the
+markers. The verifier checks the inequalities, domain coverage and
+sum separately. Each final rectangle is called a \emph{leaf}.
 
 The main difficulty at $q=1$ is the dependent case of~\eqref{eq:width-one-quotient}.
 For some pools, a single return is free with probability one.
@@ -197,12 +224,30 @@ branch: imposing that equation would kill both required inputs.
 The \emph{projective-pair bound} (Appendix~\ref{app:fresh-pairs}) uses
 this restriction for the first two inputs of each run. The
 \emph{joint-renewal bound} (Appendix~\ref{app:joint-renewal}) retains it
-through neighboring returns. The \emph{complete-run bound}
-(Appendix~\ref{app:complete-runs}) counts a whole run, with its free
-returns and rank-gaining returns, in a fixed quotient, then lets the
-quotient change when a new zero equation is imposed. Each bound is
-uniform over every pool, so Lemma~\ref{lem:scan-composition} applies
-after each scan.
+through neighboring returns. For plain prefix sums these refinements
+raise the Newton guarantee from $6.6\%$ to $10\%$ and $10.7\%$,
+respectively. The following argument brings it past the binary GV
+benchmark.
+
+\paragraph{Counting a whole run.}
+At the start of a run, draw independent forms from the current pool
+and write $S_j$ for their partial sums in the quotient. Until the next
+zero equation this quotient stays fixed. A first visit to zero gives a
+free return. A nonzero $S_j$ can supply a rank-gaining return only
+if it lies outside every line spanned by a required input. Otherwise
+imposing $S_j=0$ forces that input to vanish. Thus concentrating the
+pool on one line can favor free returns, but simultaneously rules out
+all rank gains within that line.
+
+Appendix~\ref{app:complete-runs} exploits this tradeoff. A Fourier
+bound on discounted first returns is tight for equally likely opposite
+increments. Conditioning on the line of the first increment then bounds
+the combined contribution of free and rank-gaining endpoints. On
+leaving that line, the argument allows a uniform continuation bound.
+The resulting inequality depends on a single real variable, the mass
+on the line after a change of variables. A quadratic inequality checks
+the entire range. At a return we can restart in the updated quotient
+because the bound holds uniformly over all pools.
 
 Independent draws are an auxiliary counting device. The actual
 permutation draws labels without replacement. The complete-run bound
@@ -212,22 +257,32 @@ $K_1(s)K_2(h)=(sh)^{16}C_1\lambda_1^nC_2\lambda_2^n$. It also includes
 the correction terms that arise because $p$ is finite and the runs still
 open at the end of a scan.
 
-\subsection{Which appendix proves each row}
+\subsection{Proofs of the finite guarantees}
 
-The $q=1$ row of Table~\ref{tab:width-one-small} is proved in
-Appendix~\ref{app:complete-runs}. Its cover assigns each leaf the
-projective-pair bound of Appendix~\ref{app:fresh-pairs}, the
-joint-renewal bound of Appendix~\ref{app:joint-renewal}, or the
-complete-run bound, and it bounds source weights below 32 by the
-hypergeometric support bound of Appendix~\ref{app:hyper-support}.
-The rows with $q\ge2$ are proved in Appendix~\ref{app:small-q-pairs},
-which extends projective pairs to small coefficients and chooses, on
-each leaf, either that bound or the direct bound. For source weights
-below 32 it uses the hypergeometric support bound at $q=2$ and the
-direct bound with~\eqref{eq:scan-terminal-sixteen} for $q\ge4$.
-The two rows of Table~\ref{tab:wide-measured} are proved in
-Appendix~\ref{app:wide-mask}, which replaces~\eqref{eq:width-one-quotient}
-by an operator on support masks and ranks of the preceding $w$ outputs
-and treats source weights below 32 with exact source coefficients and
-sixteen terminal iterations. Each certificate covers every sparse weight
-and dense support profile.
+\begin{proof}[Proof of Theorem~\ref{thm:width-one-small}]
+At each target $e=d_0-1$, apply~\eqref{eq:hyper-sparse} for $s<32$.
+For $s\ge32$, Lemma~\ref{lem:scan-composition} bounds each profile.
+At $q=1$ use the projective-pair or complete-run estimate on each
+rectangle, as detailed in Appendix~\ref{app:complete-runs}.
+For $2\le q\le16$ use the direct estimate or the projective-pair
+estimate with small coefficients of Appendix~\ref{app:small-q-pairs}.
+For $q\ge32$ the direct estimate suffices.
+All these estimates hold for the same event, so the choice can vary
+by rectangle. The checked covers and sums in
+Appendix~\ref{app:reproduction} give the claimed upper bounds on
+$\Pr[d_{\F_p}(E)\le e]$. The subset-sum proof uses the same steps
+with a different exact source polynomial
+(Appendix~\ref{app:subset-sum-gv}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:wider-guarantees}]
+The state now records the nonzero positions among the previous $w$
+outputs and the rank of those forms in the current quotient. The
+operator of Appendix~\ref{app:wide-mask} gives a uniform scan bound
+on these states. Apply Lemma~\ref{lem:scan-composition}, retaining
+the exact source coefficient and sixteen terminal iterations for
+$s<32$. For $s\ge32$ use the preceding source inequality. The inverse
+scan gives $s\le(w+1)h$ and $h\le(w+1)e$. The verified interval and
+rectangle sums of Appendix~\ref{app:wide-mask} cover this domain,
+which proves the two claims.
+\end{proof}

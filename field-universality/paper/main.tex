@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{booktabs}
 \usepackage{graphicx}
+\usepackage{tikz}
 \usepackage{microtype}
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
@@ -37,38 +38,53 @@
 \maketitle
 
 \begin{abstract}
-Large-field encoders for pseudorandom correlation generators can
-require millions of field multiplications. We replace the random
-coordinate scalings of large-field Block--Accumulate--Accumulate (BAA)
-codes with small integer feedback coefficients. We retain two random
-permutations and prove distance bounds even when every coefficient
-is one.
+\setlength{\parindent}{1em}
+Pseudorandom correlation generators and zero-knowledge proofs have
+spurred the search for linear codes with fast encoding and large
+minimum distance. A binary Block--Accumulate--Accumulate (BAA)
+encoder first splits the message into blocks and encodes each with a short
+linear code. It then makes two passes over the concatenated codewords.
+Each pass randomly permutes the symbols and computes their prefix sums.
+Original BAA (CRYPTO~2026) samples a short code independently for each block.
+Chosen-block BAA (FC~2027) reuses a single short code. In the binary
+setting, this reduces encoding time and tightens the setup-failure
+bound. Its large-field variant
+scales each coordinate by a random nonzero field element before each
+pass, costing over four million multiplications at length $2^{21}$.
 
-At dimension $2^{20}$ and rate $1/2$ over $\F_p$ for $p=2^{128}-159$,
-a Newton precode followed by two independently permuted prefix sums gives
-relative distance above $11.7\%$ with setup failure below $2^{-49.64}$.
-A subset-sum precode gives distance above $12.56\%$ with failure below
-$2^{-22.05}$. The two encoders use $6.8125n-2$ and $3.3125n-2$
-field additions, respectively, for output length $n$. Both exceed
-the binary rate-$1/2$ Gilbert--Varshamov benchmark. The proof counts
-patterns of zero outputs and tracks the rank of the linear equations
-they impose across both passes.
+We remove both scaling layers. At each step, we multiply previous
+outputs by small integers and add the products to the current input.
+We call these integers feedback coefficients. Using only the previous
+output with coefficient one gives a prefix sum. As in binary BAA,
+the two passes then use only additions and two independent random
+permutations.
 
-With the Newton precode, feeding back one output with independent
-uniform coefficients in $\{1,\ldots,64\}$ gives distance above
-$30.385\%$. We prove a structural limit on this approach. For every
-linear $[16,8]$ block code and every pair of permutations, two width-one
-passes have distance at most $39.6855\%$, even with unrestricted
-coefficients. With the same Newton precode and two passes,
-we exceed this limit by feeding back four outputs. Independent uniform
-coefficients in $\{1,\ldots,2^{16}\}$ give distance above $42.987\%$.
-Both lower bounds have setup failure below $2^{-40}$.
+We work over $\F_p$, where $p=2^{128}-159$ is the largest 128-bit
+prime. At dimension $2^{20}$ and rate $1/2$, our Newton and
+subset-sum encoders use about $6.81$ and
+$3.19$ field additions per output symbol. Their relative distances
+exceed $11.7\%$ and $12.5\%$, with setup failure below $2^{-49.6}$
+and $2^{-26.9}$, respectively. Both exceed the binary rate-$1/2$
+Gilbert--Varshamov benchmark.
 
-On one CPU core over $\F_p$, the Newton encoder takes $12.171$~ms
-with plain prefix sums and $32.342$~ms with four feedback terms.
-The bounds cover all nonzero messages after successful setup.
-Extending scalars from $\F_p$ preserves minimum symbol distance.
-Changing characteristic can reduce distance even for addition-only BAA.
+With the Newton block and one feedback term, independent uniform draws
+from $\{1,\ldots,64\}$ suffice for distance above $30.385\%$,
+recovering the $30\%$ target of scaled chosen-block BAA.
+We prove that two width-one passes give distance at most $39.6855\%$
+for every linear $[16,8]$ block, every pair of permutations and even
+unrestricted feedback coefficients. Keeping the Newton block and
+feeding back four outputs with independent uniform coefficients
+in $\{1,\ldots,2^{16}\}$
+gives distance above $42.987\%$. Both randomized feedback bounds
+have setup failure below $2^{-84}$.
+
+For each fixed prime $\ell>2^{45}+1$, the same setup guarantees
+hold simultaneously for all nonzero messages over all extensions
+of $\F_\ell$. On one Intel Core i9-14900HX thread, forward encoding
+at the benchmark prime $p$ takes
+$30.653$~ms with $64$ choices and $43.684$~ms with full-field scalings
+and the same local code. Transposed encoding takes $32.602$ and
+$51.636$~ms, respectively.
 \keywords{linear codes \and minimum distance \and finite fields \and
 pseudorandom correlation generators \and learning parity with noise}
 \end{abstract}
@@ -87,54 +103,127 @@ pseudorandom correlation generators \and learning parity with noise}
 
 \section{Introduction}\label{sec:introduction}
 
-Scaled large-field Block--Accumulate--Accumulate (BAA)
-codes~\cite{baa26,chosenbaa26} compute two prefix sums of length $n$.
-Before each pass they multiply every coordinate by an independent
-uniform nonzero field element. What distance can we guarantee if
-we remove these $2n$ field multiplications?
+A prefix sum takes one addition per new symbol. Two prefix sums,
+each preceded by a random permutation, are the global mixing steps
+of binary Block--Accumulate--Accumulate (BAA) codes. Over a large prime
+field the analyzed version of chosen-block BAA also multiplies every
+coordinate by a fresh nonzero field element before each pass.
+At output length $n=2^{21}$, the two layers together require $2n$
+multiplications in the field. We show how much distance we can
+guarantee after removing both layers.
 
-In pseudorandom correlation generators (PCGs), a local matrix--vector
-product can dominate the cost of expanding short seeds into millions
-of correlated field elements~\cite{ea22,baa26}. The security analysis
-also uses the minimum weight of a nonzero linear combination of the
-generator rows~\cite{silver21,stationary25}. We therefore need both
-fast encoding and a distance guarantee over the field of computation.
+\paragraph{From binary BAA to chosen blocks.}
+Kolesnikov et al.~\cite[Sections~3 and~7]{baa26} introduced the binary
+construction (BA-3 in their notation) with independently sampled
+systematic blocks. They also proposed random coordinate scalings for
+larger fields. Peceny and Rindal~\cite{chosenbaa26} chose one short
+code and reused it across all blocks. Their large-field analysis
+retains the random scalings. At dimension $2^{20}$ and rate $1/2$,
+a $[16,8,9]$ Reed--Solomon block gives relative distance above $30\%$
+with setup failure below $2^{-137.56}$ over fields of size at least
+$2^{127}$. We keep the chosen block and both permutations, and vary
+the arithmetic inside each pass.
 
-The scalings play a key role in the distance proof. A prefix sum
-repeats its current value throughout a stretch of zero inputs.
-The next permutation scatters these copies but preserves their
-equality. Independent scalings randomize each nonzero copy afresh.
-Without them we must account for dependencies across both passes,
-even for a message chosen after seeing both permutations.
+\paragraph{Why the scalings matter.}
+Over $\F_2$ every nonzero input toggles a prefix sum. Over an odd
+prime field, $(1,1)$ and $(1,-1)$ have identical support but prefix
+sums $(1,2)$ and $(1,0)$. A long stretch of zero inputs
+copies the current sum many times. The next permutation scatters
+those copies and preserves their equality. Independent scalings
+restore fresh randomness at each occupied input. Once we remove
+them, a cancellation in the second pass may follow from an equation
+already imposed in the first. A distance proof has to handle every
+message consistent with these equations, including one chosen after
+both permutations are known.
 
-At dimension $2^{20}$ and rate $1/2$ over $\F_p$ for $p=2^{128}-159$,
-additions alone suffice to exceed the binary Gilbert--Varshamov (GV)
-benchmark. With $64$ choices per coefficient we recover the $30\%$
-distance target of chosen-block BAA.
+\paragraph{Why distance and arithmetic both matter.}
+In a pseudorandom correlation generator (PCG), multiplying by a
+structured matrix can dominate local expansion~\cite{ea22,baa26}.
+For a full-row-rank generator $G$, the minimum weight of a nonzero
+combination of its rows is the distance of its row code. This is
+the code parameter used in analyses of linear tests~\cite{silver21,stationary25}.
+With $E=G^{\mathsf T}$, we prove distance for $x\mapsto Ex$.
+A PCG that compresses via $u\mapsto E^{\mathsf T}u$ uses the
+transpose. The two maps access memory differently, so we time both.
+The protocol's noise choice and security analysis remain separate.
 
-Does the accumulator itself limit distance? The diminishing gains
-from larger blocks led Peceny and Rindal~\cite[Section~7.8]{chosenbaa26}
-to suspect that one field element of state is a bottleneck. We prove
-that two width-one passes have distance at most $39.6855\%$ for any
-linear $[16,8]$ block and arbitrary coefficients. With a $[16,8,9]$
-Newton block, feeding back four outputs exceeds $42.987\%$ with high
-probability using just two permutations (Corollary~\ref{cor:width-separation}).
+\paragraph{Coefficient size and feedback width.}
+Once the local code is fixed, we can vary the set of multipliers
+or the number of previous outputs fed back at each position. The
+first choice changes how often an equation can be redundant. The
+second also changes which output coordinates interact when we
+invert a pass. We use the first observation to bound distance from
+below and the second to prove a limit on what coefficient choices
+alone can achieve.
+
+\subsection{Contributions}\label{sec:contributions}
+
+We fix $p=2^{128}-159$, $k=2^{20}$ and $n=2k$. All three contributions
+concern codes over $\F_p$. Setup fails if
+the sampled encoder maps \emph{some} nonzero message to a word of
+weight below the stated minimum distance. The same successful setup works over every finite
+extension of $\F_p$ (Corollary~\ref{cor:encoder-extension}).
+Section~\ref{sec:other-primes} gives the precise characteristic
+conditions. In particular all our headline distance bounds hold
+for each fixed prime $p>2^{45}+1$.
+
+\begin{itemize}
+\item \textbf{Two permutations and additions alone.}
+We prove that two ordinary prefix sums suffice for relative distance
+above $11.7\%$ with an extended Reed--Solomon block evaluated by
+Newton differences. A subset-sum block with a binary matrix gives
+distance above $12.56\%$ with a weaker failure bound. We evaluate
+these blocks with 77 and 19 additions, respectively, and prove that
+19 is optimal for the latter local map in the addition-only model
+(Table~\ref{tab:overview}, Theorems~\ref{thm:width-one-small}
+and~\ref{thm:subset-sum-gv}). The main proof step counts a complete
+run of nonzero outputs, distinguishing returns to zero that impose
+a new equation from those forced by earlier equations
+(Section~\ref{sec:distance-proof}).
+\item \textbf{Small coefficients at the chosen-block target.}
+We recover the earlier $30\%$ target using one feedback term with
+just $64$ coefficient choices. The bound is $>30.385\%$ with failure
+below $2^{-84.31}$. This row works in every characteristic above $64$.
+The earlier result includes large fields of small characteristic and
+gives a smaller upper bound on failure. With the same local map,
+field and permutations, our implementation reduces median time
+by $29.8\%$ for forward encoding and $36.9\%$ for compression
+(Sections~\ref{sec:matched-timings} and~\ref{sec:transpose}).
+\item \textbf{A separation by feedback width.}
+Peceny and Rindal~\cite[Section~7.8]{chosenbaa26} asked whether a
+single field element of state explains the limited gains from larger
+blocks. We prove a $39.6855\%$ upper bound for \emph{every} pair of
+width-one passes after any linear $[16,8]$ block code. With the same
+Newton block and two permutations, four feedback terms suffice for
+distance above $42.987\%$ (Corollary~\ref{cor:width-separation}).
+\end{itemize}
 
 \input{technical-overview}
 
 \subsection{Related work and scope}\label{sec:related}
 
 \paragraph{Failure probabilities with and without scalings.}
-Khabbazian~\cite{baatails26} gives nearly matching upper and lower
+Rosnes and Graell i Amat~\cite{rosnes11} analyze nonbinary
+repeat multiple-accumulate ensembles with random coordinate weights.
+For chosen blocks, Khabbazian~\cite{baatails26} gives nearly matching upper and lower
 bounds on the failure probability at the large-field benchmarks
-of chosen-block BAA~\cite{chosenbaa26}, keeping the independent uniform
-scalings. For repetition followed by two permuted accumulators,
+of chosen-block BAA~\cite{chosenbaa26}. The analysis extends the
+$30\%$ and $60\%$ targets to fields of size at least $2^{20}$ while
+retaining uniform nonzero scalings. Our $q$ measures the size of the
+feedback alphabet within one field. For repetition followed by two permuted accumulators,
 Khabbazian~\cite{raatails26} also analyzes the unscaled construction
 for repetition factors $r\ge4$ and characteristic greater than $r$.
 Each repetition block contributes one independent symbol at rate
 $1/r$. Our rate-$1/2$ blocks carry eight symbols, and the number
 of degrees of freedom depends on which local outputs vanish.
 Appendix~\ref{sec:baa} treats repetition three separately.
+
+\paragraph{Number of permutations.}
+SPIN~\cite{spin26} uses one global interleaver with a blockwise
+outer code and a recursive inner code, and studies binary forward and
+transposed encoding. We fix the two permutations of BAA and ask
+which arithmetic is needed for a distance guarantee over a large
+prime field.
 
 \paragraph{Which guarantees survive a change of field?}
 Unique-neighbor expansion gives field-independent distance bounds for
@@ -148,8 +237,16 @@ and a positive result for dense binary generators over prescribed
 families of fields, at quadratic encoding cost. Appendix~\ref{sec:wht}
 studies a fixed-alphabet Walsh--Hadamard variant.
 
-Using these codes in a PCG still requires a security analysis for the
-chosen field and noise parameters.
+\paragraph{Organization.}
+Section~\ref{sec:width-coefficient} gives the encoders, finite
+guarantees and cost comparison. Section~\ref{sec:distance-proof}
+derives the distance bound common to all variants.
+Sections~\ref{sec:fields} and~\ref{sec:baselines} explain the scope of
+the field assumption. Appendix~\ref{app:reproduction} describes
+how to verify the numerical claims.
+
+\input{width-coefficient-tradeoff}
+\input{distance-proof}
 
 \section{Field changes and their security role}\label{sec:fields}
 
@@ -202,6 +299,61 @@ Theorem~\ref{thm:extension} covers, for example, a binary matrix interpreted
 over $\F_{2^s}$.  It does not cover $\F_p$ for odd $p$, because no field
 embedding $\F_2\hookrightarrow\F_p$ exists.
 
+\subsection{Which primes support the same bounds?}\label{sec:other-primes}
+
+The proofs above use the characteristic in only a few places. The
+next statement gives conditions under which exactly the same numerical
+certificates work. We use $\ell$ for a new prime to distinguish it
+from the benchmark prime $p$.
+
+\begin{corollary}[Reusing the distance certificates]\label{cor:primes}
+For each fixed prime $\ell>2^{45}+1$, the distance and setup-failure
+bounds in Tables~\ref{tab:width-one-small} and~\ref{tab:wide-measured}
+and Theorem~\ref{thm:subset-sum-gv} hold over $\F_\ell$ and all its
+extensions. For the plain Newton encoder it suffices that $\ell>255$,
+for the plain subset-sum encoder that $\ell>4096$, and for every
+listed Newton row with $q\ge32$ (including the wider encoders)
+that $\ell>q$.
+
+Fix one of these encoders and a prescribed set of $m$ primes satisfying
+its condition. A single draw of the permutations and integer feedback
+coefficients meets the distance guarantee over all $m$ fields and all
+their extensions except with probability at most $m\epsilon$, where
+$\epsilon$ is the stated one-field failure bound.
+\end{corollary}
+\begin{proof}
+The Newton block requires distinct evaluation points $0,\ldots,14$
+and invertible factorials through $7!$. For a binary matrix with
+eight columns, every square minor has absolute value at most
+$(\sqrt8)^8=4096$ by Hadamard's inequality. Hence all row ranks
+and closures of the subset-sum block agree with their values over
+$\F_p$ when $\ell>4096$. The argument for realizing each exact
+support requires only $\ell>16$.
+
+The width-one plain pair estimate uses odd characteristic.
+The complete-run estimate in Appendix~\ref{app:complete-runs} uses
+$\ell\ge256$ to bound the finite-cycle correction by $2^{-255}$.
+The direct and wider operators require distinct nonzero tap values,
+which $\ell>q$ supplies. At $q\ge32$ every Newton certificate
+uses only those operators and the weighted sparse estimate or the
+wider terminal calculation. For $q\in\{2,4,8,16\}$ the short-gap
+estimate of Appendix~\ref{app:small-q-pairs} is the only additional
+step. Use exactly the gaps with $q^{3(g+1)}\le2^{45}$ as short.
+For $\ell>2^{45}+1$ they satisfy $q^{3(g+1)}+1<\ell$, as required.
+All other gaps use the long-gap estimate even if a larger field
+would allow a longer cutoff.
+
+The integer setup has the same distribution for each eligible prime.
+A union bound over the $m$ failure events and
+Theorem~\ref{thm:extension} prove the last assertion.
+\end{proof}
+
+For example, one $q=64$ setup meets the $30.385\%$ target for
+sixteen prescribed primes above $64$ with failure below $2^{-80.31}$.
+The corollary concerns the distance estimates. It does not transfer
+a timing measurement or the local addition lower bound to smaller
+characteristics.
+
 \subsection{Changing characteristic}
 
 For a specified binary factorization $G=G_1\cdots G_t$, define
@@ -230,25 +382,22 @@ can disappear.
 
 \subsection{Distance, noise, and PCG security}
 
-Minimum distance is not itself an LPN assumption.  It prevents linear tests
-from finding an unusually short dual relation and supports parameter choices
-against known attacks.  Silver makes both points explicit.  Its
-unique-neighbor argument applies to binary sparse matrices over arbitrary
-fields, while its security discussion observes that additional noise can
-compensate for an overestimate of distance against linear attacks
-\cite{silver21}.
+For $G=E^{\mathsf T}$ the row code consists of the vectors $Ex$ in
+column notation. If $G$ is used as a parity check, that row code is
+the dual of $\ker G$. This convention explains which distance enters
+the discussion of linear tests. In particular, the output weight of
+the compression map $u\mapsto Gu$ is a different quantity.
 
-Expand-Convolute demonstrates why empirical extrapolation is insufficient.  It
-gives efficient attacks against the proposed Silver codes and develops a new
-binary code with a direct distance proof~\cite{ec23}.  Its Markov-chain
-analysis is binary; it is not a change-of-characteristic theorem.
-
-For Stationary Syndrome Decoding, the bias against linear tests
-depends explicitly on code distance and noise weight,
-and a larger noise weight can offset a smaller distance in that model
-\cite{stationary25}.  This tradeoff does not establish the distance of the
-matrix over a new field.  A code theorem and a security compensation argument
-answer different questions.
+Silver~\cite{silver21} discusses distance and the compensating effect
+of more noise on linear tests. The stationary syndrome decoding
+analysis~\cite{stationary25} makes the dependence on distance and noise
+weight explicit in its model. A quantitative security claim also needs
+a noise distribution and a hardness assumption for the chosen matrix
+distribution and field. A bound $2^{-b}$ in our tables concerns only
+the draw of that matrix. It gives neither $b$ bits of security nor a
+per-encoding error probability. Reusing the same setup leaves the
+distance event unchanged. Sampling $m$ setups with the same marginal
+bound gives probability at most $m2^{-b}$ that any one fails.
 
 \section{Positive and negative baselines}\label{sec:baselines}
 
@@ -357,30 +506,34 @@ The family has vanishing rate, so it does not rule out a theorem with an
 explicit positive-rate hypothesis.  It does rule out an inheritance theorem
 for unrestricted binary matrices based only on their binary relative distance.
 
-The BAA case gives positive-rate finite counterexamples.  For code length
-six, one rate-$1/3$ repetition-three encoder has distance 4 over $\F_2$ and
-3 over $\F_7$.  Thus even a prime exceeding the code length does not
-guarantee that every sampled encoder keeps its binary distance.  These examples
-motivate ensemble statements rather than equality for every realized encoder.
-
-\input{width-coefficient-tradeoff}
-\input{distance-proof}
+The phenomenon already occurs in a rate-$1/3$ BAA encoder of length
+six. Repeat each of $a,b$ three times. In zero-based read order take
+$P_1=(0,4,5,2,1,3)$ and $P_2=(4,1,2,3,0,5)$, each followed by a prefix
+sum. The integer row generator is
+\[
+ G=\begin{pmatrix}3&4&5&7&8&11\\2&3&5&7&7&10\end{pmatrix}.
+\]
+Over $\F_2$ each of the three nonzero messages has weight four
+after encoding. Over $\F_7$, $(1,1)G=(5,0,3,0,1,0)$. The fourth column
+is zero modulo seven and the other five columns represent four
+projective directions, one occurring twice. A nonzero functional
+therefore kills at most three columns, so $d_7=3<4=d_2$ even
+though $7>6$.
 
 \section{Discussion}\label{sec:discussion}
 
-The direct construction gives a practical range of proved distances over
-$\F_p$ and every extension $\F_{p^m}$, for $p=2^{128}-159$: from above
-$11.7\%$ at $12.171$ ms with plain accumulators to above $42.987\%$ at
-$32.342$ ms with width four, all with setup failure below $2^{-40}$ and
-timed over $\F_p$. These are proved lower bounds, not measurements of
-the codes' actual minimum distances.
-
-Moving from plain accumulators to native products at $q=2$ raises the
-time from $12.171$ ms to about $17.9$ ms. Larger alphabets then improve
-the lower bound at little additional measured cost, with diminishing
-gains at width one. Wider feedback costs more arithmetic and metadata,
-but achieves a distance beyond the reach of any width-one coefficients
-(Corollary~\ref{cor:width-separation}).
+The two comparisons in Table~\ref{tab:overview} answer different
+questions. To reach the $30\%$ distance target of chosen-block BAA,
+six bits per feedback coefficient suffice at our chosen prime.
+The implementation saves about $30\%$ of the scaled baseline's
+median forward time and $37\%$ of its median compression time, with
+a weaker bound on setup failure.
+To pass the width-one ceiling while keeping the two permutations,
+we increase the state to four symbols. The resulting implementation
+has relative distance above $42.987\%$ on successful setup. It takes
+about $5\%$ longer than the scaled baseline in the forward experiment
+and $9\%$ less time in the transpose experiment. Neither measurement
+estimates the typical distance.
 
 This separation supports the explanation proposed for chosen-block
 BAA~\cite[Section~7.8]{chosenbaa26}. For the scaled $[16,8,9]$ ensemble,
@@ -394,30 +547,36 @@ of the scaled ensemble remains open.
 The local precode supplies another tradeoff. The binary subset-sum block
 followed by two plain accumulators proves distance above $12.56\%$ with
 fewer than half as many additions as the Newton all-one encoder.
-Its failure bound is below $2^{-22.05}$; we did not time it. Despite its
-smaller local minimum distance, its exact catalog of shortened subspaces
-$V_S$ (Section~\ref{sec:distance-proof}) gives a stronger bound for dense
-supports.
-Comparisons between precodes must therefore account for their support
-catalogs and failure probabilities, in addition to arithmetic cost.
+Its setup-failure bound is below $2^{-26.94}$, compared with
+$2^{-49.64}$ for Newton. Despite the smaller local distance, the subset-sum
+catalog has fewer possible supports. The dense part of its proof
+costs less than $2^{-87.52}$ even at the higher target. Almost all
+of the failure bound comes from supports of size below 32
+(Table~\ref{tab:replay}). The choice of block affects local cost,
+certified distance and setup failure.
 
-These results give codes in one fixed characteristic, with identical
-distance guarantees over its extension fields. They do not
-prove that binary distance transfers to every prime, or that one sampled
-circuit works simultaneously across characteristics. A PCG using such
-an encoder needs a distance argument for its deployed field and a
-security analysis with the corresponding noise parameters. Scalar
-extension, a field-independent combinatorial certificate, or a direct
-prime-field theorem can supply that argument; a binary theorem alone
-cannot justify a change of characteristic.
+The same integer circuit has identical distance over all extensions
+of its prime field. For distinct sufficiently large primes we can
+reuse the proof and, with a union bound, the same sampled setup
+(Corollary~\ref{cor:primes}). This argument does not require equality
+of the distances across characteristics. The length-six example in
+Section~\ref{sec:baselines} shows why a binary theorem alone would
+be insufficient.
 
-Several mathematical gaps remain. A sharper upper bound for the all-one
-ensemble would locate its typical distance between the proved lower
-bound and the general width-one ceiling. Width eight has only numerical
-dense-support estimates (Table~\ref{tab:numerical-grid}); a finite
-certificate would also have to control sparse profiles and finite
-prefactors, and we have not timed it. A simultaneous guarantee across a
-prescribed family of prime fields would require a further argument.
+At fixed length there are finitely many integer setup matrices.
+Above the largest absolute value of any of their minors, every
+submatrix has the same rank as over the rationals. Distances then
+stabilize as well, since they are determined by which sets of output
+rows have rank below $k$. This argument gives no useful cutoff here.
+Can one draw meet the stated bounds simultaneously for all primes
+above $2^{45}+1$ with a comparable failure probability?
+
+For plain accumulators, tighter upper bounds would narrow the gap
+between the proved distance and the general width-one ceiling.
+At width eight we have only numerical dense-support estimates
+(Table~\ref{tab:numerical-grid}). A finite guarantee would require
+control of sparse profiles and finite prefactors. We have not timed
+this width.
 
 The supporting case studies expose different open questions. For
 repetition-based BAA, the quinary prediction near $0.2606$ still needs

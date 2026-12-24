@@ -12,8 +12,9 @@ Choose positive continuation values ordered by rank:
 $v_{M,R+1}\ge v_{M,R}$. This is a condition on the witness, not a claim
 that the exact continuation count increases with rank.
 
-Drop the oldest state and shift the remaining mask to obtain $D$, with
-its new-coordinate bit zero. Let $m=|D|$. With zero input, the output
+Index the newest feedback position by 1 and the oldest by $w$.
+Missing initial outputs are zero. Drop position $w$ and increase
+each remaining index by one, giving a mask $D$ with position 1 empty. Let $m=|D|$. With zero input, the output
 form lies in the span of the state forms. A \emph{contraction} is a
 zero output whose form is a nonzero element of this span: the new zero
 equation lowers the rank of the state span by one. The following
@@ -38,6 +39,9 @@ rank and is bounded by the $Z$ envelope. Rank ordering lets each
 envelope use its displayed upper rank. Write $v_Z,v_I,v_O,v_C$ for the
 continuation values at the successor states of the four events.
 
+There are two ways to obtain a zero output. The output form can be
+identically zero in the current quotient, or a nonzero form can be
+required to evaluate to zero. Only the latter adds an equation.
 At $R>0$, fresh independent coefficients in $\{1,\ldots,q\}$ make
 the output form zero with probability at most $\pi=q^{-R}$.
 Condition on all but $R$ pivot coefficients: at most one pivot assignment
@@ -49,6 +53,15 @@ Define
  \Theta_{\rm ind}=yv_O+\tau^{-1}v_Z,\qquad
  \Theta_{\rm dep}=(1-\pi)\Theta_0+\pi v_Z.
 \]
+An input outside the state span keeps the output form outside it
+for every tap choice. A nonzero branch then contributes $yv_O$.
+Imposing a zero adds an independent equation without contracting the
+state span and contributes at most $v_Z/\tau$. This gives
+$\Theta_{\rm ind}$. For an input in the span let $\alpha$ be the
+probability that the output form vanishes identically. The bound is
+$(1-\alpha)\Theta_0+\alpha v_Z$ with $0\le\alpha\le\pi$.
+Its endpoints are $\Theta_0$ and $\Theta_{\rm dep}$.
+
 At rank one, the state span is spanned by a single required form, so a
 contraction would make that form zero; this is why $\Theta_0$ has no
 zero branch when $R=1$. The $O$ and $I$ successors share a mask and $O$
@@ -64,8 +77,11 @@ in analogy with~\eqref{eq:width-one-quotient},
 \]
 and $T_0(v)=v_0+xyv_{\{\mathrm{new}\},1}$.
 After each step, take the maximum over smaller ranks at a fixed mask.
-This closure preserves the ordering. If $T(v)\le\lambda v$, its
-closure satisfies the same inequality. With $v_0=1$, put
+We use $T$ for the resulting operator, including this rank closure,
+in all iterations. If the displayed expressions are at most
+$\lambda v$ coordinatewise, so is their closure, by the ordering of
+$v$. When $w=1$ the only nonempty state has rank one and the formula
+reduces to~\eqref{eq:width-one-quotient}. With $v_0=1$, put
 $\Gamma(a)=\max_i[T^a(\mathbf1)]_i/v_i$. Positive homogeneity gives
 $[T^n(\mathbf1)]_0\le\Gamma(a)\lambda^{n-a}$, as
 in~\eqref{eq:scan-terminal-sixteen} for $a=16$.
@@ -78,18 +94,35 @@ $h\le(w+1)e$ and $s\le(w+1)h$, capped by $n$.
 For $s<32$, compute the source coefficients exactly, use $a=16$, and
 cover all feasible intermediate weights by consecutive integer intervals.
 For $s\ge32$, use $F_s(\tau)\le Q_8(z,\tau)^{n/16}/z^s$ and $a=0$.
-The rational binomial prefactors and convex vertex bounds of
-Appendix~\ref{app:all-one} then apply with the wider support constraint.
-The dense domain is partitioned recursively into rectangles; each cell
-is a leaf, and each leaf is charged its full number of integer profiles.
-The leaves cover the entire feasible domain; summing the interval and
-leaf bounds with upward rounding gives the complete failure bound.
+For this calculation, interpolate $-\log\binom nj$ linearly between
+integer $j$. Its successive differences $\log((j+1)/(n-j))$ are
+increasing, so the interpolant is convex. Hence the logarithm of
+the profile bound attains a maximum at a vertex of the rectangle
+clipped by $s\le(w+1)h$. At fractional vertices interpolate the
+two adjacent integer bounds. The verifier uses the exact binomial
+when $\min(j,n-j)<512$ and the mode bound of
+Appendix~\ref{app:all-one} with
+$\sigma=\lceil\sqrt{j(n-j)/n}\rceil$ otherwise. Convexity is needed
+only for the interpolant of the true log binomial. The approximations
+are applied after locating the vertices.
 
-For $w=2$ and $q=2048$, at forbidden weight $e=829633$ the sparse range
-uses 185 intervals and the dense cover has 216 leaves; the total failure
-probability has base-two logarithm at most $-57.875553147005$. For $w=4$
-and $q=65536$, at $e=901502$ the sparse range uses 180 intervals and
-the dense cover has 229 leaves; the total has base-two logarithm at most
-$-61.763321686333$. These certificates yield the two rows of
-Table~\ref{tab:wide-measured}. Failure exponents there are truncated
-toward zero, so the stated bounds are conservative.
+The recursive covers start from the full range $1\le h\le n$,
+which can only enlarge the count. Each rectangle is charged its full
+number of integer profiles. The checker rounds natural logarithms of
+contributions up to at least $-140$ before exponentiating and adding
+with upward rounding. The two covers give the following base-two
+logarithmic upper bounds, rounded toward zero.
+\begin{center}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+$w$ & $e$ & Intervals & Rectangles & Sparse & Dense & Total\\
+\midrule
+2 & 829633 & 346 & 128 & $-88.42180$ & $-110.77355$ & $-88.42180$\\
+4 & 901502 & 354 & 129 & $-86.19403$ & $-107.85070$ & $-86.19403$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $q=2048$ at width two and $q=65536$ at width four. The total
+is computed before rounding either contribution. Taking $d_0=e+1$
+gives Table~\ref{tab:wide-measured}.
